@@ -848,6 +848,7 @@
   /* ── WHATSAPP CONFIRM BUTTON OVERRIDE ── */
   .btn-submit-wa {
     background: #25D366;
+    color: #fff;
     box-shadow: 0 8px 24px rgba(37,211,102,.35);
     margin-top: 28px;
   }
@@ -1029,6 +1030,40 @@
     border-radius: 8px; padding: 7px 11px;
   }
   .payment-security-note svg { color: var(--blue-bright); flex-shrink: 0; }
+
+  /* ── SELECTED PAYMENT BADGE STATE ── */
+  .payment-badge.selected {
+    border-color: #25D366 !important;
+    background: #F0FFF6 !important;
+    box-shadow: 0 0 0 3px rgba(37,211,102,.28) !important;
+  }
+  .payment-badge.selected .payment-badge-name::after {
+    content: ' ✓';
+    color: #25D366;
+    font-weight: 800;
+  }
+
+  /* ── PAYMENT PROCESS INFO NOTE (friendly guide, not a danger warning) ── */
+  .payment-method-warning {
+    display: none;
+    align-items: center;
+    gap: 7px;
+    margin-top: 12px;
+    padding: 12px 14px;
+    background: #F3F7FC;
+    border: 1.5px solid #D7E4F5;
+    border-radius: 10px;
+    font-size: .8rem;
+    font-weight: 500;
+    color: #445064;
+    line-height: 1.6;
+    animation: errFadeIn .2s ease;
+  }
+  .payment-method-warning.show { display: flex; }
+  .payment-methods-section.field-invalid {
+    border-color: #D7E4F5;
+    box-shadow: 0 0 0 3px rgba(215,228,245,.35);
+  }
 
   /* On very narrow phones, switch to 1-column so names never get squeezed */
   @media (max-width: 360px) {
@@ -1921,11 +1956,13 @@
            C2C DELIVERY POLICY NOTICE BOX
       ══════════════════════════════════════════════ -->
       <div class="c2c-policy-notice" role="alert" aria-label="PohnchaDo Delivery Protocols">
-        <div class="c2c-policy-header">
+        <div class="c2c-policy-header" id="c2cPolicyHeader" onclick="toggleC2cPolicy()" role="button" tabindex="0" aria-expanded="false" aria-controls="c2cPolicyList" onkeypress="if(event.key==='Enter')toggleC2cPolicy()">
           <span class="c2c-policy-icon">🚨</span>
           <span class="c2c-policy-title">PohnchaDo Delivery Protocols</span>
+          <span class="c2c-policy-chevron" id="c2cPolicyChevron">▾</span>
         </div>
-        <ul class="c2c-policy-list">
+        <p class="c2c-policy-teaser" id="c2cPolicyTeaser">Cancellation, refusal &amp; payment policy — tap to view details.</p>
+        <ul class="c2c-policy-list" id="c2cPolicyList" style="display:none;">
           <li>
             <span class="c2c-bullet">📱</span>
             <span><strong>Real-Time tracking and Delivery updates</strong> will be shared instantly via Whattsapp as soon as a rider is assigned for your pickup.</span>
@@ -1942,365 +1979,52 @@
       </div>
       <!-- ── END C2C POLICY NOTICE ── -->
 
-      <!-- SENDER + RECEIVER COMBINED -->
-      <div class="form-section" id="senderSection">
-        <div class="form-section-title">📤 Sender Details</div>
+      <script>
+        function toggleC2cPolicy() {
+          var list     = document.getElementById('c2cPolicyList');
+          var teaser   = document.getElementById('c2cPolicyTeaser');
+          var chevron  = document.getElementById('c2cPolicyChevron');
+          var header   = document.getElementById('c2cPolicyHeader');
+          var expanded = list.style.display !== 'none';
+          list.style.display   = expanded ? 'none' : 'flex';
+          teaser.style.display = expanded ? '' : 'none';
+          chevron.textContent  = expanded ? '▾' : '▴';
+          if (header) header.setAttribute('aria-expanded', String(!expanded));
+        }
+      </script>
 
-        <!-- Sender Name & Phone -->
-        <div class="form-row">
-          <div class="form-group">
-            <label for="senderName">Full Name <span style="color:#e74c3c">*</span></label>
-            <input type="text" id="senderName" placeholder="e.g. Ali Hassan" autocomplete="name"/>
-            <span class="form-error" id="err-senderName">Please enter sender's full name.</span>
-          </div>
-          <div class="form-group">
-            <label for="senderPhone">Phone Number <span style="color:#e74c3c">*</span></label>
-            <input type="tel" id="senderPhone" placeholder="e.g. 0300-1234567"/>
-            <span class="form-error" id="err-senderPhone">Please enter sender's phone number.</span>
-          </div>
-        </div>
-
-        <!-- Sender WhatsApp Number -->
-        <div class="form-row">
-          <div class="form-group" style="flex:1;">
-            <label for="senderWhatsApp">Sender WhatsApp Number <span class="opt">(Optional)</span></label>
-            <div class="wa-same-checkbox-row" onclick="document.getElementById('senderWaSameCheck').click();">
-              <input type="checkbox" id="senderWaSameCheck" onclick="event.stopPropagation(); handleSenderWaSame(this);" autocomplete="off"/>
-              <label for="senderWaSameCheck" onclick="event.stopPropagation();">
-                <span class="wa-icon">💬</span> Same as Sender Phone Number
-              </label>
-            </div>
-            <input type="tel" id="senderWhatsApp" placeholder="e.g. 0300-1234567"/>
-          </div>
-        </div>
-
-
-
-              
-
-
-<!-- ── PICK UP LOCATION ── -->
-<div class="form-group">
-  <label for="pickupMapLink">🟢 Pick Up Location</label>
-  <input type="text" id="pickupMapLink" inputmode="text" autocomplete="off"
-         placeholder="Google Maps link paste karein ya baad mein WhatsApp par share karein..."
-         style="width:100%;padding:12px 14px;border:1.5px solid #d0daea;border-radius:10px;font-size:.95rem;background:#f8faff;outline:none;"/>
-</div>
-
-
-                        <!-- ── MULTI-STOP BUTTON & FIELDS ── -->
-        <div style="margin-top:16px;margin-bottom:16px;">
-          <button type="button" id="addStopBtn" class="area-edit-btn" onclick="handleAddStop()" style="background:#33ccff;color:#ffffff;padding:10px 16px;border:none;border-radius:4px;cursor:pointer;font-size:14px;width:100%;">➕ Press Me to Add a Stop</button>
-        </div>
-        <!-- ── ADVANCE PAYMENT NOTE (hidden by default) ── -->
-<div id="advancePaymentNote" style="display:none;background:#fff3cd;border:1px solid #ffc107;border radius:8px;padding:12px 15px;margin-top:12px;margin-bottom:15px;color:#856404;font-size:.88rem;line-height:1.6;">
-  ⚠️ <strong>Note:</strong> Multi-Stop delivery ke liye full payment JazzCash/EasyPaisa/NayaPay/SadaPay ke zariye advance karni hogi. Payment details aapko WhatsApp par share ki jayengi.
-</div>
-
-<!-- ── STOP 1 FIELD (hidden by default) ── -->
-<div id="stop1-wrap" style="display:none;margin-top:12px;">
-  <!-- Map Link (full width) -->
-  <div class="form-group">
-    <label for="stop1MapLink" style="display:flex;align-items:center;justify-content:space-between;">
-      🛑 Receiver 1 Info/Stop 1
-      <button type="button" onclick="handleRemoveStop(1)" style="background: #ff4d4d; color: white; border: none; border-radius: 5px; width: 32px; height: 32px; font-weight: bold; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">&minus;</button>
-    </label>
-    <input type="text" id="stop1MapLink" inputmode="text" autocomplete="off"
-           placeholder="Google Maps link paste karein ya baad mein WhatsApp par share karein..."
-           style="width:100%;padding:12px 14px;border:1.5px solid #d0daea;border-radius:10px;font-size:.95rem;background:#f8faff;outline:none;"/>
+<!-- FARE CALCULATION METHOD (static — no live estimate shown to customer) -->
+<div class="fare-box" id="fareSummary" style="margin-bottom:14px;">
+  <div class="fare-box-title">📋 Fare Calculate Karne Ka Tariqa</div>
+  <div class="fare-method-info" style="font-size:.88rem;line-height:1.75;color:var(--text);">
+    <p style="margin-bottom:8px;">🚴 <strong>Normal C2C Delivery</strong> <span style="font-weight:400;color:var(--muted);">(aapka apna parcel ek jagah se dusri jagah bhijwana — jaise ek customer se dusre customer tak koi cheez pohnchani ho):</span> Rs. 100 base fare (2 km tak), uske baad Rs. 30 per extra km.</p>
+    <p style="margin-bottom:8px;">🛍️ <strong>Shopping + Delivery</strong> <span style="font-weight:400;color:var(--muted);">(rider aapki taraf se dukan/medical/bakery se cheez khareed kar aap tak pohnchayega, aap khud dukan nahi jayenge):</span> Rs. 200 base fare (2 km tak + 1st Shop included), uske baad Rs. 30 per extra km, plus multiple shops par extra charge (Rs. 80/shop).</p>
+    <p style="margin-bottom:8px;">⚖️ <strong>Weight Surcharge:</strong> 10 KG se zyada weight par extra surcharge apply hota hai.</p>
+    <p style="margin-bottom:0;">🔐 <strong>Insurance (Optional):</strong> Item insure karwane par declared value ka 1% fee lagta hai.</p>
   </div>
-  <!-- Name + Phone (half width each) -->
-  <div class="form-row">
-    <div class="form-group">
-      <label for="stop1ReceiverName">Full Name</label>
-      <input type="text" id="stop1ReceiverName" placeholder="e.g. Ali Hassan" autocomplete="off"/>
-    </div>
-    <div class="form-group">
-      <label for="stop1ReceiverPhone">Phone Number <span style="color:#e74c3c">*</span></label>
-      <input type="tel" id="stop1ReceiverPhone" placeholder="e.g. 0311-9876543"/>
-    </div>
+  <!-- Internal calculation fields — hidden from customer, retained only so the
+       existing WhatsApp message-generation logic keeps working unchanged -->
+  <div id="fareLiveStatus" style="display:none;">
+    <span id="fareLiveStatusDot"></span>
+    <span id="fareLiveStatusText">Select both locations to calculate</span>
   </div>
-  <!-- WhatsApp (full width with Same-as-Phone checkbox) -->
-  <div class="form-row">
-    <div class="form-group" style="flex:1;">
-      <label for="stop1ReceiverWhatsApp">Stop 1 WhatsApp Number <span class="opt">(Optional)</span></label>
-      <div class="wa-same-checkbox-row" onclick="document.getElementById('stop1WaSameCheck').click();">
-        <input type="checkbox" id="stop1WaSameCheck" onclick="event.stopPropagation(); handleStopWaSame(1, this);" autocomplete="off"/>
-        <label for="stop1WaSameCheck" onclick="event.stopPropagation();">
-          <span class="wa-icon">💬</span> Same as Phone Number
-        </label>
-      </div>
-      <input type="tel" id="stop1ReceiverWhatsApp" placeholder="e.g. 0311-9876543"/>
-    </div>
+  <div class="fare-row" style="display:none;">
+    <span id="fareDistLabel">📍 Normal Delivery Fare</span>
+    <span id="fareDistance">Rs. 100</span>
   </div>
+  <div class="fare-row" id="fareDistDetail" style="display:none;">
+    <span id="fareDistKmLabel">— Enter both locations above to calculate</span>
+    <span></span>
+  </div>
+  <div class="fare-row" id="fareShopsRow" style="display:none;">
+    <span id="fareShopsLabel">🛍️ Extra Shops</span>
+    <span id="fareShopsAmt">Rs. 0</span>
+  </div>
+  <div class="fare-row" style="display:none;"><span>⚖️ Weight Surcharge (10kg+)</span><span id="fareWeightAmt">Rs. 0</span></div>
+  <div class="fare-row" style="display:none;"><span>🔐 Insurance Fee (1%)</span><span id="fareInsuranceAmt">Rs. 0</span></div>
+  <div class="fare-row total" style="display:none;"><span>💰 Total Bill</span><span id="fareTotal">Rs. 100</span></div>
 </div>
 
-<!-- ── STOP 2 FIELD (hidden by default) ── -->
-<div id="stop2-wrap" style="display:none;margin-top:12px;">
-  <!-- Map Link (full width) -->
-  <div class="form-group">
-    <label for="stop2MapLink" style="display:flex;align-items:center;justify-content:space-between;">
-      🛑 Receiver 2 info/Stop 2
-      <button type="button" onclick="handleRemoveStop(2)" style="background: #ff4d4d; color: white; border: none; border-radius: 5px; width: 32px; height: 32px; font-weight: bold; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">&minus;</button>
-    </label>
-    <input type="text" id="stop2MapLink" inputmode="text" autocomplete="off"
-           placeholder="Google Maps link paste karein ya baad mein WhatsApp par share karein..."
-           style="width:100%;padding:12px 14px;border:1.5px solid #d0daea;border-radius:10px;font-size:.95rem;background:#f8faff;outline:none;"/>
-  </div>
-  <!-- Name + Phone (half width each) -->
-  <div class="form-row">
-    <div class="form-group">
-      <label for="stop2ReceiverName">Full Name</label>
-      <input type="text" id="stop2ReceiverName" placeholder="e.g. Ali Hassan" autocomplete="off"/>
-    </div>
-    <div class="form-group">
-      <label for="stop2ReceiverPhone">Phone Number <span style="color:#e74c3c">*</span></label>
-      <input type="tel" id="stop2ReceiverPhone" placeholder="e.g. 0311-9876543"/>
-    </div>
-  </div>
-  <!-- WhatsApp (full width with Same-as-Phone checkbox) -->
-  <div class="form-row">
-    <div class="form-group" style="flex:1;">
-      <label for="stop2ReceiverWhatsApp">Stop 2 WhatsApp Number <span class="opt">(Optional)</span></label>
-      <div class="wa-same-checkbox-row" onclick="document.getElementById('stop2WaSameCheck').click();">
-        <input type="checkbox" id="stop2WaSameCheck" onclick="event.stopPropagation(); handleStopWaSame(2, this);" autocomplete="off"/>
-        <label for="stop2WaSameCheck" onclick="event.stopPropagation();">
-          <span class="wa-icon">💬</span> Same as Phone Number
-        </label>
-      </div>
-      <input type="tel" id="stop2ReceiverWhatsApp" placeholder="e.g. 0311-9876543"/>
-    </div>
-  </div>
-</div>
-<!-- ── LAST DROP OFF LOCATION ── -->
-<div class="form-group" style="margin-top:14px;">
-  <label for="dropoffMapLink">🔴 Last Drop Off Location</label>
-  <input type="text" id="dropoffMapLink" inputmode="text" autocomplete="off"
-         placeholder="Google Maps link paste karein ya baad mein WhatsApp par share karein..."
-         style="width:100%;padding:12px 14px;border:1.5px solid #d0daea;border-radius:10px;font-size:.95rem;background:#f8faff;outline:none;"/>
-</div>
-        <!-- LAST RECEIVER DETAILS (immediately after sender phone) -->
-        <div class="form-section-title" style="margin-top:8px;margin-bottom:14px;">📥 Last Receiver Details</div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="receiverName">Full Name <span style="color:#e74c3c">*</span></label>
-            <input type="text" id="receiverName" placeholder="e.g. Sara Khan" autocomplete="off"/>
-            <span class="form-error" id="err-receiverName">Please enter receiver's full name.</span>
-          </div>
-          <div class="form-group">
-            <label for="receiverPhone">Phone Number <span style="color:#e74c3c">*</span></label>
-            <input type="tel" id="receiverPhone" placeholder="e.g. 0311-9876543"/>
-            <span class="form-error" id="err-receiverPhone">Please enter receiver's phone number.</span>
-          </div>
-        </div>
-
-        <!-- Last Receiver WhatsApp Number -->
-        <div class="form-row">
-          <div class="form-group" style="flex:1;">
-            <label for="receiverWhatsApp">Receiver WhatsApp Number <span class="opt">(Optional)</span></label>
-            <div class="wa-same-checkbox-row" onclick="document.getElementById('receiverWaSameCheck').click();">
-              <input type="checkbox" id="receiverWaSameCheck" onclick="event.stopPropagation(); handleReceiverWaSame(this);" autocomplete="off"/>
-              <label for="receiverWaSameCheck" onclick="event.stopPropagation();">
-                <span class="wa-icon">💬</span> Same as Receiver Phone Number
-              </label>
-            </div>
-            <input type="tel" id="receiverWhatsApp" placeholder="e.g. 0311-9876543"/>
-          </div>
-        </div>
-        <!-- ── NOTE BOX (top par) ── -->
-<div style="background:#e8f4fd;border:1px solid #90c8f0;border-radius:10px;padding:12px 15px;margin-bottom:18px;font-size:.88rem;color:#0a3d62;line-height:1.6;">
-  📌 <strong>Note:</strong> Agar aap yahan Google Maps ke links daalenge, toh aapka fare furan calculate ho sakega. Agar links nahi daalenge, toh website aap ko WhatsApp par le jayegi jahan aapko manually locations send karni hongi. Booking confirm karne ke liye agla step WhatsApp par hi poora hoga.
-</div>
-        <!-- ── STEP 2 STATIC BANNER ── -->
-<div style="margin:14px 0 10px;padding:12px 16px;background:#eff6ff;border-left:4px solid #1d4ed8;border-radius:6px;">
-  <span style="font-size:.9rem;font-weight:700;color:#1e3a5f;">
-    👉 Step 2: Ab neeche diye gaye Service Areas se apne sectors lazmi select karein.
-  </span>
-</div>
-
-        <!-- Selected Pickup Area -->
-<div class="form-group" onclick="activateAreaSelector('pickup')" style="cursor:pointer;">
-  <label for="senderAddress" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <span>🟢 Pickup From <span style="color:#e74c3c">*</span></span>
-    <button type="button" class="area-edit-btn" onclick="editAreaField('pickup')" aria-label="Edit pickup area">✏ Edit</button>
-  </label>
-  <textarea id="senderAddress" data-testid="pickup-area" placeholder="Select from Service Areas section below..." readonly style="cursor:pointer;background:#f8faff;resize:none;pointer-events:none;"></textarea>
-  <span class="form-error" id="err-senderAddress">Please select a pickup area from the Service Areas section.</span>
-</div>
-
-        <!-- Pickup: optional house & street fields (shown for residential) -->
-        <div class="optional-fields-row">
-          <div class="optional-field-group">
-            <input type="text" id="pickup_house" placeholder="House/Flat # (Optional)" autocomplete="off" maxlength="60"/>
-          </div>
-          <div class="optional-field-group">
-            <input type="text" id="pickup_street" placeholder="Street # (Optional)" autocomplete="off" maxlength="60"/>
-          </div>
-          <!-- Shop name (shown for commercial roads only) -->
-          <div class="optional-field-group" style="display:none;">
-            <input type="text" id="pickup_shop" placeholder="Shop / Restaurant / Outlet Name" autocomplete="off" maxlength="100"/>
-          </div>
-        </div>
-
- 
-
-<!-- ── STOP 1 AREA DROPDOWN (hidden by default) ── -->
-<div id="stop1-area-wrap" style="display:none;margin-top:12px;">
-  <div class="form-group">
-   <label for="stop1Area" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-  <span>🛑 Stop 1 Area</span>
-  <span style="display:flex;align-items:center;gap:6px;">
-    <button type="button" class="area-edit-btn" onclick="editAreaField('stop1Area')" aria-label="Edit stop 1 area">✏ Edit</button>
-    <button type="button" onclick="handleRemoveStop(1)" style="padding:4px 10px;background:#fff0f0;border:1.5px solid #f5c6c6;border-radius:8px;color:#c0392b;font-size:.78rem;font-weight:700;cursor:pointer;">✕ Remove</button>
-  </span>
-</label>
-    <textarea id="stop1Area" placeholder="Select from Service Areas section below..." readonly
-      style="width:100%;padding:12px 14px;border:1.5px solid #d0daea;border-radius:10px;font-size:.95rem;background:#f8faff;outline:none;cursor:pointer;resize:none;pointer-events:auto;"></textarea>
-  </div>
-  <!-- Stop 1: optional house & street fields -->
-  <div class="optional-fields-row" id="stop1-optional-fields">
-    <div class="optional-field-group">
-      <input type="text" id="stop1_house" placeholder="House/Flat # (Optional)" autocomplete="off" maxlength="60"/>
-    </div>
-    <div class="optional-field-group">
-      <input type="text" id="stop1_street" placeholder="Street # (Optional)" autocomplete="off" maxlength="60"/>
-    </div>
-    <!-- Shop name (shown for commercial roads only) -->
-    <div class="optional-field-group" style="display:none;">
-      <input type="text" id="stop1_shop" placeholder="Shop / Restaurant / Outlet Name" autocomplete="off" maxlength="100"/>
-    </div>
-  </div>
-</div>
-
-<!-- ── STOP 2 AREA DROPDOWN (hidden by default) ── -->
-<div id="stop2-area-wrap" style="display:none;margin-top:12px;">
-  <div class="form-group">
-    <label for="stop2Area" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-  <span>🛑 Stop 2 Area</span>
-  <span style="display:flex;align-items:center;gap:6px;">
-    <button type="button" class="area-edit-btn" onclick="editAreaField('stop2Area')" aria-label="Edit stop 2 area">✏ Edit</button>
-    <button type="button" onclick="handleRemoveStop(2)" style="padding:4px 10px;background:#fff0f0;border:1.5px solid #f5c6c6;border-radius:8px;color:#c0392b;font-size:.78rem;font-weight:700;cursor:pointer;">✕ Remove</button>
-  </span>
-</label>
-    <textarea id="stop2Area" placeholder="Select from Service Areas section below..." readonly
-      style="width:100%;padding:12px 14px;border:1.5px solid #d0daea;border-radius:10px;font-size:.95rem;background:#f8faff;outline:none;cursor:pointer;resize:none;pointer-events:auto;"></textarea>
-  </div>
-  <!-- Stop 2: optional house & street fields -->
-  <div class="optional-fields-row" id="stop2-optional-fields">
-    <div class="optional-field-group">
-      <input type="text" id="stop2_house" placeholder="House/Flat # (Optional)" autocomplete="off" maxlength="60"/>
-    </div>
-    <div class="optional-field-group">
-      <input type="text" id="stop2_street" placeholder="Street # (Optional)" autocomplete="off" maxlength="60"/>
-    </div>
-    <!-- Shop name (shown for commercial roads only) -->
-    <div class="optional-field-group" style="display:none;">
-      <input type="text" id="stop2_shop" placeholder="Shop / Restaurant / Outlet Name" autocomplete="off" maxlength="100"/>
-    </div>
-  </div>
-</div>
-       <!-- Selected Final Drop Off Area -->
-<div class="form-group" id="dropoff-display-section" onclick="activateAreaSelector('destination')" style="cursor:pointer;">
-  <label for="receiverAddress" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <span>🔴 Final Drop Off <span style="color:#e74c3c">*</span></span>
-    <button type="button" class="area-edit-btn" onclick="editAreaField('destination')" aria-label="Edit destination area">✏ Edit</button>
-  </label>
-  <textarea id="receiverAddress" data-testid="dropoff-area" placeholder="Select from Service Areas section below..." readonly style="cursor:pointer;background:#f8faff;resize:none;pointer-events:none;"></textarea>
-  <span class="form-error" id="err-receiverAddress">Please select a destination area from the Service Areas section.</span>
-</div>
-<!-- Final Drop Off: optional house & street fields — permanently fixed under Final Drop Off -->
-        <div class="optional-fields-row" id="dropoff-optional-fields">
-          <div class="optional-field-group">
-            <input type="text" id="drop_house" placeholder="House/Flat # (Optional)" autocomplete="off" maxlength="60"/>
-          </div>
-          <div class="optional-field-group">
-            <input type="text" id="drop_street" placeholder="Street # (Optional)" autocomplete="off" maxlength="60"/>
-          </div>
-          <!-- Shop name (shown for commercial roads only) -->
-          <div class="optional-field-group" style="display:none;">
-            <input type="text" id="drop_shop" placeholder="Shop / Restaurant / Outlet Name" autocomplete="off" maxlength="100"/>
-          </div>
-        </div>
-
-
-
-        <!-- ── SERVICE AREAS SELECTOR (inline, between Drop Off Area and Parcel Details) ── -->
-        <div id="service-areas" style="margin-top:24px;margin-bottom:8px;">
-        
-
-          <!-- ══════════════════════════════════════════════════════
-               UPGRADED SERVICE AREAS COMPONENT
-               Features: Search Bar · Real-time Filter · Request Form
-          ══════════════════════════════════════════════════════ -->
-
-          <!-- ① SEARCH BAR -->
-          <div class="sa-search-wrap" id="saSearchWrap">
-            <svg class="sa-search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input
-              type="text"
-              id="saSearchInput"
-              class="sa-search-input"
-              placeholder="Search your area… e.g. Soan Gardens, PWD"
-              autocomplete="off"
-              spellcheck="false"
-              aria-label="Search service areas"
-              oninput="saHandleSearch(this.value)"
-            />
-            <button class="sa-clear-btn" id="saClearBtn" onclick="saClearSearch()" aria-label="Clear search" title="Clear search">✕</button>
-          </div>
-
-          <!-- Result count badge (visible while searching) -->
-          <div class="sa-count-row" id="saCountRow" style="display:none;">
-            <span class="sa-count-badge" id="saCountBadge">0</span>
-            <span class="sa-count-label">area matched</span>
-          </div>
-
-          <!-- ② ACCORDION LIST (built dynamically by existing buildAccordion()) -->
-          <div class="accordion-wrap reveal" id="accordionWrap">
-            <!-- Cards rendered by buildAccordion() from locationsGrid -->
-          </div>
-
-          <!-- ③ NOT-FOUND / REQUEST AREA CARD (shown when search has no match) -->
-          <div class="sa-not-found" id="saNotFound" aria-live="polite">
-            <div class="sa-nf-inner">
-              <div class="sa-nf-icon-wrap">🗺️</div>
-              <h4 class="sa-nf-title">Area Not Available Yet</h4>
-              <p class="sa-nf-msg">Sorry, we are currently not available in this area. But we're expanding fast!</p>
-              <p class="sa-nf-prompt">Want us to launch services in your area next?<br>Submit your area name below:</p>
-              <div class="sa-request-row">
-                <input
-                  type="text"
-                  id="saRequestInput"
-                  class="sa-request-input"
-                  placeholder="e.g. G-15, Gulberg Greens…"
-                  maxlength="100"
-                  aria-label="Enter your area name to request service"
-                />
-                <button class="sa-request-btn" type="button" onclick="handleAreaRequestSubmit()">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-                  Submit Request
-                </button>
-              </div>
-              <!-- Thank-you confirmation (shown after submit) -->
-              <div class="sa-thankyou" id="saThankyou" role="status">
-                <span class="sa-thankyou-icon">🎉</span>
-                <div class="sa-thankyou-text">
-                  <strong>Thank you for your feedback!</strong><br>
-                  We've recorded your area request and will notify you when we expand there.
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Static info note (hidden when not-found is shown) -->
-          <div class="area-info-note reveal" id="saInfoNote" style="transition-delay:.2s; background: #f0f7ff; border: 1px solid #c7dff7; border-radius: 10px; padding: 14px 16px; margin-top: 14px; color: #1a3a5c; font-size: 0.88rem; line-height: 1.6;">
-            <p style="margin: 0;">ℹ️ <strong>Don't worry!</strong> If you cannot find your exact Block/Phase, or if you have already pasted the Google Maps pin links above, simply fill out the remaining details. When you press <strong>'Confirm Booking'</strong> at the very bottom, you will be redirected to WhatsApp where your details will be sent automatically. If you couldn't find your area, you can easily share your pin or current location directly on WhatsApp.</p>
-          </div>
-
-        </div>
-        <!-- ── END SERVICE AREAS SELECTOR ── -->
-
-      </div>
  <!-- SERVICE TYPE SELECTION (above Fare Summary) -->
 <div class="fare-box" id="serviceTypeBox" style="margin-bottom:14px;">
   <div class="fare-box-title">🚚 Select Service Type</div>
@@ -2312,7 +2036,8 @@
              onchange="onServiceTypeChange()" style="width:18px;height:18px;accent-color:#7a5200;">
       <div>
         <div style="font-weight:700;font-size:.92rem;">Normal C2C Delivery</div>
-        <div style="font-size:.76rem;color:var(--muted);">Base fare Rs. 100 (covers first 2 KM)</div>
+        <div style="font-size:.78rem;color:var(--muted);margin-top:2px;">📦 Aapka apna parcel/saman hum pick karke doosri jagah pohnchayenge — jaise ek dost/customer se doosre tak koi cheez bhejni ho.</div>
+        <div style="font-size:.76rem;color:var(--muted);margin-top:3px;">Base fare Rs. 100 (covers first 2 KM)</div>
       </div>
     </label>
 
@@ -2322,7 +2047,8 @@
              onchange="onServiceTypeChange()" style="width:18px;height:18px;accent-color:#7a5200;">
       <div>
         <div style="font-weight:700;font-size:.92rem;">Shopping + Delivery</div>
-        <div style="font-size:.76rem;color:var(--muted);">Base fare Rs. 200 (covers first 2 KM + 1st Shop)</div>
+        <div style="font-size:.78rem;color:var(--muted);margin-top:2px;">🛍️ Aapko khud dukan jane ki zaroorat nahi — hamara rider aapki taraf se dukan/medical/bakery se cheez khareed kar aap tak pohnchayega.</div>
+        <div style="font-size:.76rem;color:var(--muted);margin-top:3px;">Base fare Rs. 200 (covers first 2 KM + 1st Shop)</div>
       </div>
     </label>
   </div>
@@ -2344,19 +2070,11 @@
 
     <!-- ── SHOPPING LIST TEXTBOX (shown only for Shopping + Delivery) ── -->
     <div id="shoppingListWrap" style="margin-top:16px;">
-      <label for="shoppingListInput" style="display:block;font-size:.84rem;font-weight:600;margin-bottom:7px;">
-        🛒 Shopping List
-        <span style="font-weight:400;color:var(--muted);margin-left:4px;">(har item, quantity aur shop ka naam likhein)</span>
-      </label>
-      <textarea
-        id="shoppingListInput"
-        name="shoppingList"
-        rows="5"
-        placeholder="e.g., Shop 1: 2 KG Gosht&#10;Shop 2: Panadol Tablet (+Rs. 80 Extra Shop)"
-        style="width:100%;padding:12px 14px;border:1.5px solid #FFE082;border-radius:10px;font-family:inherit;font-size:.9rem;line-height:1.6;background:#FFFDE7;outline:none;resize:vertical;transition:border-color .2s,box-shadow .2s,background-color .2s;"
-        onfocus="this.style.boxShadow='0 0 0 3px rgba(249,168,37,.15)'"
-        onblur="this.style.boxShadow='none';"
-      ></textarea>
+
+      <!-- ── SHOP CHOICE SELECTION (dynamic, one block per active shop) ── -->
+      <div id="shopChoiceBlocksContainer"></div>
+      <!-- ── END SHOP CHOICE SELECTION ── -->
+
       <!-- Friendly optional hint (replaces the old mandatory error) -->
       <div id="shoppingListHint" style="margin-top:6px;font-size:.78rem;color:var(--muted);line-height:1.6;">
         Agar aapki shopping list lambi hai ya aap voice note ke zariye batana chahte hain, toh aap ise khali (skip) chorr sakte hain aur booking ke baad hamare WhatsApp par voice note bhej sakte hain.
@@ -2370,6 +2088,7 @@
 
   </div>
 </div>
+
       <!-- PARCEL DETAILS -->
       <div class="form-section">
         <div class="form-section-title">📋 Parcel Details</div>
@@ -2463,54 +2182,19 @@
     <option value="10kg-20kg">10kg - 20kg</option>
   </select>
   <span class="form-error" id="err-parcelWeight">Please select an estimated weight.</span>
-  <div class="weight-notice" id="weightNotice" style="display:block">
-    ⚠️ Note: Extra delivery charges apply for over 10kg. Max weight allowed is 20kg. Max parcel size allowed is 1.5x1.5x1.5 feet (18 inches cube) for bike safety, subject to rider confirmation.
+  <div class="weight-notice" id="weightNotice" style="display:none">
+    ⚠️ Note: 10kg se 20kg tak ke weight par extra delivery surcharge apply hoga. Max weight allowed 20kg hai, subject to rider confirmation.
   </div>
 </div>
 
 <div id="shoppingPolicySection" style="display:none" class="form-group">
   <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer">
     <input type="checkbox" id="shoppingWeightPolicy" style="margin-top:4px;width:18px;height:18px;flex-shrink:0">
-    <span>For heavy loads between 10 KG to 20 KG, a flat Rs. 150 surcharge will be applied. For multiple shop stops, the rider will get the weights written on each shop's official bill/slip (or verified on-spot for local vendors without bills), and the total combined weight will determine the final surcharge upon delivery.</span>
+    <span>Heavy loads (10-20 KG) par Rs. 150 flat surcharge apply hoga. Multiple shop stops ke liye, rider har shop ke official bill/slip par weight likhwayega (ya local vendors ke liye on-spot verify karega), aur combined total weight se final surcharge decide hoga.</span>
   </label>
   <span class="form-error" id="err-shoppingPolicy" style="display:none;color:red">
     You must agree to the multi-shop heavy load weight policy to proceed.
   </span>
-</div>
-
-<!-- FARE SUMMARY -->
-<div class="fare-box" id="fareSummary">
-  <div class="fare-box-title">🧾 Estimated Fare Summary</div>
-  <!-- Live status badge — updates dynamically -->
-  <div id="fareLiveStatus" style="
-    display:flex; align-items:center; gap:7px;
-    font-size:.76rem; font-weight:600; letter-spacing:.4px;
-    padding:5px 12px; border-radius:50px; margin-bottom:10px;
-    background:#FFF8E1; color:#7a5200; border:1px solid #FFE082;
-    width:fit-content;
-  ">
-    <span id="fareLiveStatusDot" style="width:7px;height:7px;border-radius:50%;background:#ccc;flex-shrink:0;"></span>
-    <span id="fareLiveStatusText">Select both locations to calculate</span>
-  </div>
-  <div class="fare-row">
-    <span id="fareDistLabel">📍 Normal Delivery Fare</span>
-    <span id="fareDistance">Rs. 100</span>
-  </div>
-  <div class="fare-row" id="fareDistDetail" style="border-bottom:none;padding-top:0;padding-bottom:8px;">
-    <span style="font-size:.78rem;color:var(--muted);font-style:italic;padding-left:20px;" id="fareDistKmLabel">— Enter both locations above to calculate</span>
-    <span></span>
-  </div>
-  <!-- Extra shops row (only shown for Shopping + Delivery with >1 shop) -->
-  <div class="fare-row" id="fareShopsRow" style="display:none;">
-    <span id="fareShopsLabel">🛍️ Extra Shops</span>
-    <span id="fareShopsAmt">Rs. 0</span>
-  </div>
-  <div class="fare-row"><span>⚖️ Weight Surcharge (10kg+)</span><span id="fareWeightAmt">Rs. 0</span></div>
-  <div class="fare-row"><span>🔐 Insurance Fee (1%)</span><span id="fareInsuranceAmt">Rs. 0</span></div>
-  <div class="fare-row total"><span>💰 Total Estimated Bill</span><span id="fareTotal">Rs. 100</span></div>
-  <p class="fare-disclaimer">
-    📌 <em>Note: Yeh fare estimated hai. Exact fare aapki booking request send karne ke baad aapko WhatsApp par bataya jayega.</em>
-  </p>
 </div>
 
 <script>
@@ -2551,6 +2235,7 @@ function toggleFragileWarning() {
       wrap.style.display = "block";
       distLabel.textContent = "📍 Shopping + Delivery Fare";
       updateShopsSurchargeHint();
+      if (typeof renderShopChoiceBlocks === 'function') renderShopChoiceBlocks();
     } else {
       wrap.style.display = "none";
       numberOfShops = 1;
@@ -2569,12 +2254,12 @@ serviceType = checked ? checked.value : "normal";
     const shopCodHint  = document.getElementById('shoppingCodHint');
     if (dvInput) {
       if (serviceType === 'shopping') {
-        dvInput.max         = 1000;
-        dvInput.placeholder = 'Enter amount (max Rs. 1,000)';
-        // Clamp any existing value that now exceeds the new cap
-        if (parseFloat(dvInput.value) > 1000) dvInput.value = 1000;
+        dvInput.removeAttribute('max');
+        dvInput.placeholder = 'Enter item value';
+        // No forced clamp — clampDeclaredValue() shows an advance-payment
+        // message instead of silently overwriting what the customer typed.
         if (c2cLimitMsg) c2cLimitMsg.style.display = 'none';
-        if (shopCodHint) shopCodHint.style.display = 'flex';
+        if (shopCodHint) shopCodHint.style.display = (parseFloat(dvInput.value) > 500) ? 'flex' : 'none';
       } else {
         dvInput.max         = 5000;
         dvInput.placeholder = 'Enter item value';
@@ -2603,13 +2288,14 @@ if (!isNormal) {
 }
 
   document.getElementById('insuranceWrap')
-    .classList.toggle('hidden-for-shopping', !isNormal);
+    ?.classList.toggle('hidden-for-shopping', !isNormal);
   document.getElementById('insuranceOptionalHint')
-    .classList.toggle('hidden-for-shopping', !isNormal);
+    ?.classList.toggle('hidden-for-shopping', !isNormal);
 
-  document.getElementById('waitingPolicyText').textContent = isNormal
-    ? 'I agree to the Rider Waiting Policy (First 10 minutes are free; Rs. 3/min applies from the 11th minute).'
-    : 'I agree to the Rider Waiting Policy (First 15 minutes for first shop, and 7 minutes extra for each additional shop are free; Rs. 3/min applies after that).';
+  const _waitingPolicyText = document.getElementById('waitingPolicyText');
+  if (_waitingPolicyText) _waitingPolicyText.textContent = isNormal
+    ? 'I agree to the Rider Waiting Policy (First 10 minutes are free; Rs. 3/min applies from the 11th minute, capped at Rs. 30).'
+    : 'I agree to the Rider Waiting Policy (First 15 minutes for first shop, and 7 minutes extra for each additional shop are free; Rs. 3/min applies after that, capped at Rs. 30).';
 
   // ── Parcel Category block: hide for shopping, show for normal ──
   var parcelCatBlock = document.getElementById('parcelCategoryBlock');
@@ -2620,7 +2306,7 @@ if (!isNormal) {
   if (estimatedSizeBlock) estimatedSizeBlock.style.display = isNormal ? '' : 'none';
 
   // ── Safety confirm checkbox text ──
-  var safetyTitle = document.querySelector('#safetyConfirmWrap .insurance-terms-title');
+  var safetyTitle = document.getElementById('safetyConfirmText');
   if (safetyTitle) safetyTitle.textContent = isNormal
     ? 'I confirm that no illegal or banned items are being sent.'
     : 'I confirm that no illegal or banned items are being ordered/bought.';
@@ -2628,6 +2314,62 @@ if (!isNormal) {
   // ── Shopping List box: show for shopping, hide for normal ──
   var shoppingListWrap = document.getElementById('shoppingListWrap');
   if (shoppingListWrap) shoppingListWrap.style.display = isNormal ? 'none' : 'block';
+
+  // ── Add a Stop button: show for Normal C2C, hide for Shopping + Delivery ──
+  var addStopBtnVis = document.getElementById('addStopBtn');
+  if (addStopBtnVis) addStopBtnVis.style.display = isNormal ? '' : 'none';
+
+  // ── Pickup From field: hide for Shopping + Delivery, show for Normal C2C ──
+  var pickupDisplaySection = document.getElementById('pickup-display-section');
+  if (pickupDisplaySection) pickupDisplaySection.style.display = isNormal ? '' : 'none';
+
+  // ── Final Drop Off label: swap text for Shopping + Delivery, restore for Normal C2C ──
+  var dropoffLabelText = document.getElementById('dropoffLabelText');
+  if (dropoffLabelText) dropoffLabelText.textContent = isNormal ? '🔴 Final Drop Off' : 'Your Delivery Address';
+
+  // ── Sender Details heading: swap text for Shopping + Delivery, restore for Normal C2C ──
+  var senderDetailsHeading = document.getElementById('senderDetailsHeading');
+  if (senderDetailsHeading) senderDetailsHeading.textContent = isNormal ? '📤 Sender Details' : 'Your Details / Aapki Details';
+
+  // ── Sender Name label: swap text for Shopping + Delivery, restore for Normal C2C ──
+  var senderNameLabelText = document.getElementById('senderNameLabelText');
+  if (senderNameLabelText) senderNameLabelText.textContent = isNormal ? 'Sender Name / Company Name' : 'Your Name / Aapka Naam';
+
+  // ── Last Receiver Details block: hide for Shopping + Delivery, show for Normal C2C ──
+  var lastReceiverDetailsBlock = document.getElementById('lastReceiverDetailsBlock');
+  if (lastReceiverDetailsBlock) lastReceiverDetailsBlock.style.display = isNormal ? '' : 'none';
+
+  // ── Commercial Roads card: move to top for Shopping + Delivery, restore to bottom for Normal C2C ──
+  _reorderCommercialCard(isNormal);
+
+  // ── Duplicate Shop/Restaurant Name field (near Delivery Address): hide for Shopping + Delivery ──
+  var dropShopEl = document.getElementById('drop_shop');
+  if (dropShopEl) {
+    var dropShopWrap = dropShopEl.closest('.optional-field-group');
+    if (dropShopWrap) {
+      if (!isNormal) {
+        dropShopWrap.style.display = 'none';
+      } else if (_destPlace && COMMERCIAL_ROAD_NAMES.includes(_destPlace.name)) {
+        dropShopWrap.style.display = '';
+      }
+    }
+  }
+  }
+
+  /* Moves the 'Commercial Roads' accordion card (#acc-commercial) to the top
+     of the Service Area list when Shopping + Delivery is active, and restores
+     it to its original default position at the bottom for Normal C2C. Runs
+     safely as a no-op if the accordion hasn't been built yet (buildAccordion()
+     runs on DOMContentLoaded, after this function may first be called). */
+  function _reorderCommercialCard(isNormal) {
+    var wrap = document.getElementById('accordionWrap');
+    var commercialCard = document.getElementById('acc-commercial');
+    if (!wrap || !commercialCard) return;
+    if (isNormal) {
+      wrap.appendChild(commercialCard);
+    } else {
+      wrap.prepend(commercialCard);
+    }
   }
 
   function changeShops(delta) {
@@ -2635,6 +2377,7 @@ if (!isNormal) {
     document.getElementById("shopsCount").textContent = numberOfShops;
     updateShopsSurchargeHint();
     calculateFare();
+    if (typeof renderShopChoiceBlocks === 'function') renderShopChoiceBlocks();
   }
 
   /* Dynamic helper text below the shop counter:
@@ -2654,7 +2397,7 @@ if (!isNormal) {
 
   /* ---- Fare calculation ---- */
 function calculateFare() {
-  updateFare();
+  if (typeof updateFare === 'function') updateFare();
 }
 
   // Initialize on load
@@ -2671,24 +2414,27 @@ function calculateFare() {
 <div id="declaredValueLimitMsg" style="display:none;align-items:center;gap:6px;margin-top:6px;padding:7px 10px;background:#fff3cd;border:1px solid #f0c040;border-radius:8px;font-size:.8rem;color:#856404;font-weight:500;">
   ⚠️ Maximum declared value is Rs. 5,000. Company coverage is limited to this cap.
 </div>
-<div id="shoppingCodHint" style="display:none;align-items:center;gap:6px;margin-top:6px;padding:7px 10px;background:#fff3cd;border:1px solid #f0c040;border-radius:8px;font-size:.8rem;color:#856404;font-weight:500;">
-  🛒 Maximum limit for shopping cash is Rs. 1,000. Platform does not support orders above this amount.
+<div id="shoppingCodHint" style="display:none;gap:6px;margin-top:6px;padding:7px 10px;background:#fff3cd;border:1px solid #f0c040;border-radius:8px;font-size:.8rem;color:#856404;font-weight:500;line-height:1.5;">
+  💳 Rs. 500 se zyada shopping ke liye 100% advance online payment lazmi hai.
 </div>
 <div id="insuranceValueError" class="insurance-value-error">Please enter your item's declared value to apply for insurance.</div>
           <span id="insuranceAlert">⚠️ Note: Parcels valued above Rs. 5,000 will be charged a maximum insurance fee of Rs. 50, and the company's coverage will be limited to Rs. 5,000 maximum.</span>
         </div>
 
-        <label class="insurance-wrap" id="safetyConfirmWrap" style="margin-bottom:12px;align-items:flex-start;">
-          <input type="checkbox" id="safetyConfirmCheck" required style="margin-top:3px;"/>
-          <div class="insurance-terms-body">
-            <p class="insurance-terms-title">I confirm that no illegal or banned items are being sent.</p>
+        <!-- ── WAITING POLICY — separate, clearly visible (Rule: charges must never be buried in fine print) ── -->
+        <div id="waitingPolicyBox" style="background:#fff3cd;border:1px solid #f0c040;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:flex-start;">
+          <span style="font-size:1.1rem;line-height:1;">⏱️</span>
+          <div>
+            <strong style="color:#856404;font-size:.85rem;">Rider Waiting Charges</strong>
+            <p id="waitingPolicyText" style="margin-top:4px;font-size:.85rem;color:#856404;line-height:1.55;">First 10 minutes are free; Rs. 3/min applies from the 11th minute, capped at Rs. 30.</p>
           </div>
-        </label>
+        </div>
 
-        <label class="insurance-wrap" id="waitingPolicyWrap" style="margin-bottom:12px;align-items:flex-start;">
-          <input type="checkbox" id="waitingPolicyCheck" required style="margin-top:3px;"/>
+        <label class="insurance-wrap" id="agreeAllWrap" style="margin-bottom:12px;align-items:flex-start;">
+          <input type="checkbox" id="agreeAllCheck" required style="margin-top:3px;"/>
           <div class="insurance-terms-body">
-            <p class="insurance-terms-title" id="waitingPolicyText">I agree to the Rider Waiting Policy (First 10 minutes are free; Rs. 3/min applies from the 11th minute).</p>
+            <p class="insurance-terms-title" id="safetyConfirmText">I confirm that no illegal or banned items are being sent.</p>
+            <p class="insurance-terms-title" style="margin-top:8px;">I accept and agree to the Rider Waiting Policy above, and the <a href="#" onclick="openLegalModal('terms');return false;">Terms of Service</a> and <a href="#" onclick="openLegalModal('cancellation');return false;">Cancellation Policy</a>.</p>
           </div>
         </label>
 
@@ -2698,10 +2444,10 @@ function calculateFare() {
             <p class="insurance-terms-title">I want to protect my parcel with Optional Safety Insurance (1% fee applies to parcels up to 5,000 PKR).</p>
 
             <div id="insuranceSubPoints" style="display:none;margin-top:10px;">
-              <label style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
-                <input type="checkbox" id="fragilePackingCheck" checked disabled />
-                <span>Fragile items (electronics/glass) must be securely packed in a closed box.</span>
-              </label>
+              <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+                <span style="flex-shrink:0;">📦</span>
+                <span><strong>Note:</strong> Fragile items (electronics/glass) must be securely packed in a closed box.</span>
+              </div>
               <ul class="insurance-terms-list">
                 <li>For items valued above Rs. 5,000, company compensation is strictly limited up to Rs. 5,000 only; any value above this is at the owner's risk.</li>
               </ul>
@@ -2713,13 +2459,6 @@ function calculateFare() {
           *(This choice is completely optional. You can skip it freely to confirm your booking)*
         </div>
 
-        <label class="insurance-wrap" id="termsAgreeWrap" style="margin-bottom:12px;align-items:flex-start;">
-          <input type="checkbox" id="termsAgreeCheck" required style="margin-top:3px;"/>
-          <div class="insurance-terms-body">
-            <p class="insurance-terms-title">I accept and agree to the <a href="#" onclick="openLegalModal('terms');return false;">Terms of Service</a> and <a href="#" onclick="openLegalModal('cancellation');return false;">Cancellation Policy</a>.</p>
-          </div>
-        </label>
-
         <span class="form-error" id="err-insurance" style="margin-top:6px">Please complete the required confirmations to proceed.</span>
       </div>
 
@@ -2730,12 +2469,12 @@ function calculateFare() {
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
             Available Payment Methods
           </div>
-          <p class="payment-methods-sub">Tap a method — we'll send you the account number securely on WhatsApp.</p>
+          <p class="payment-methods-sub">Tap a method to select it. Account details are shared securely on WhatsApp after booking.</p>
         </div>
         <div class="payment-badges-grid">
 
           <!-- JazzCash — inline SVG brand logo (guaranteed, no broken image) -->
-          <button type="button" class="payment-badge" onclick="openPaymentWhatsApp('JazzCash')" aria-label="Pay via JazzCash on WhatsApp">
+          <button type="button" class="payment-badge" data-payment-method="JazzCash" aria-pressed="false" onclick="selectPaymentMethod('JazzCash', this)" aria-label="Select JazzCash as payment method">
             <span class="payment-brand-icon jazzcash" aria-hidden="true">
               <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" style="width:36px;height:36px;object-fit:contain;border-radius:8px;display:block;flex-shrink:0;">
                 <rect width="36" height="36" rx="8" fill="#CC0000"/>
@@ -2753,7 +2492,7 @@ function calculateFare() {
           </button>
 
           <!-- EasyPaisa — inline SVG brand logo (guaranteed, official green) -->
-          <button type="button" class="payment-badge" onclick="openPaymentWhatsApp('EasyPaisa')" aria-label="Pay via EasyPaisa on WhatsApp">
+          <button type="button" class="payment-badge" data-payment-method="EasyPaisa" aria-pressed="false" onclick="selectPaymentMethod('EasyPaisa', this)" aria-label="Select EasyPaisa as payment method">
             <span class="payment-brand-icon easypaisa" aria-hidden="true">
               <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" style="width:36px;height:36px;object-fit:contain;border-radius:8px;display:block;flex-shrink:0;">
                 <rect width="36" height="36" rx="8" fill="#00875A"/>
@@ -2770,7 +2509,7 @@ function calculateFare() {
           </button>
 
           <!-- SadaPay — inline SVG brand logo (guaranteed coral brand color) -->
-          <button type="button" class="payment-badge" onclick="openPaymentWhatsApp('SadaPay')" aria-label="Pay via SadaPay on WhatsApp">
+          <button type="button" class="payment-badge" data-payment-method="SadaPay" aria-pressed="false" onclick="selectPaymentMethod('SadaPay', this)" aria-label="Select SadaPay as payment method">
             <span class="payment-brand-icon sadapay" aria-hidden="true">
               <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" style="width:36px;height:36px;object-fit:contain;border-radius:8px;display:block;flex-shrink:0;">
                 <rect width="36" height="36" rx="8" fill="#FF6B5B"/>
@@ -2787,7 +2526,7 @@ function calculateFare() {
           </button>
 
           <!-- NayaPay — inline SVG brand logo (guaranteed vibrant orange) -->
-          <button type="button" class="payment-badge" onclick="openPaymentWhatsApp('NayaPay')" aria-label="Pay via NayaPay on WhatsApp">
+          <button type="button" class="payment-badge" data-payment-method="NayaPay" aria-pressed="false" onclick="selectPaymentMethod('NayaPay', this)" aria-label="Select NayaPay as payment method">
             <span class="payment-brand-icon nayapay" aria-hidden="true">
               <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" style="width:36px;height:36px;object-fit:contain;border-radius:8px;display:block;flex-shrink:0;">
                 <rect width="36" height="36" rx="8" fill="#FF6600"/>
@@ -2808,9 +2547,305 @@ function calculateFare() {
           <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           Account numbers are never shown publicly — always shared privately on WhatsApp.
         </div>
+        <div class="payment-method-warning" id="paymentMethodWarning" role="note"></div>
       </div>
       <!-- ── END PAYMENT METHODS ── -->
 
+      <!-- SENDER + RECEIVER COMBINED -->
+      <div class="form-section" id="senderSection">
+        <div class="form-section-title" id="senderDetailsHeading">📤 Sender Details</div>
+
+        <!-- Sender Name & Phone -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="senderName"><span id="senderNameLabelText">Sender Name / Company Name</span> <span style="color:#e74c3c">*</span></label>
+            <input type="text" id="senderName" placeholder="e.g. Ali Hassan" autocomplete="name"/>
+            <span class="form-error" id="err-senderName">Please enter sender's full name.</span>
+          </div>
+          <div class="form-group" id="senderPhoneGroup">
+            <label for="senderPhone">Contact Number <span style="color:#e74c3c">*</span></label>
+            <div class="wa-same-checkbox-row" onclick="document.getElementById('senderContactSameWaCheck').click();">
+              <input type="checkbox" id="senderContactSameWaCheck" onclick="event.stopPropagation(); handleSenderContactSameWa(this);" autocomplete="off"/>
+              <label for="senderContactSameWaCheck" onclick="event.stopPropagation();">
+                <span class="wa-icon">💬</span> Same as WhatsApp number
+              </label>
+            </div>
+            <input type="tel" id="senderPhone" placeholder="e.g. 0300-1234567"/>
+            <span class="form-error" id="err-senderPhone">Please enter sender's phone number.</span>
+          </div>
+        </div>
+
+
+
+
+
+                        <!-- ── MULTI-STOP BUTTON & FIELDS ── -->
+        <div style="margin-top:16px;margin-bottom:16px;">
+          <button type="button" id="addStopBtn" class="area-edit-btn" onclick="handleAddStop()" style="background:#33ccff;color:#ffffff;padding:10px 16px;border:none;border-radius:4px;cursor:pointer;font-size:14px;width:100%;">➕ Press Me to Add a Stop</button>
+        </div>
+        <!-- ── ADVANCE PAYMENT NOTE (hidden by default) ── -->
+<div id="advancePaymentNote" style="display:none;background:#fff3cd;border:1px solid #ffc107;border radius:8px;padding:12px 15px;margin-top:12px;margin-bottom:15px;color:#856404;font-size:.88rem;line-height:1.6;">
+  ⚠️ <strong>Note:</strong> Multi-Stop delivery ke liye full payment JazzCash/EasyPaisa/NayaPay/SadaPay ke zariye advance karni hogi. Payment details aapko WhatsApp par share ki jayengi.
+</div>
+
+<!-- ── STOP 1 FIELD (hidden by default) ── -->
+<div id="stop1-wrap" style="display:none;margin-top:12px;">
+  <!-- Header row with remove button -->
+  <div class="form-group">
+    <label style="display:flex;align-items:center;justify-content:space-between;">
+      🛑 Receiver 1 Info/Stop 1
+      <button type="button" onclick="handleRemoveStop(1)" style="background: #ff4d4d; color: white; border: none; border-radius: 5px; width: 32px; height: 32px; font-weight: bold; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">&minus;</button>
+    </label>
+  </div>
+  <!-- Name + Phone (half width each) -->
+  <div class="form-row">
+    <div class="form-group">
+      <label for="stop1ReceiverName">Receiver 1 Name <span style="color:#e74c3c">*</span></label>
+      <input type="text" id="stop1ReceiverName" placeholder="e.g. Ali Hassan" autocomplete="off"/>
+    </div>
+    <div class="form-group">
+      <label for="stop1ReceiverPhone">Contact Number <span style="color:#e74c3c">*</span></label>
+      <input type="tel" id="stop1ReceiverPhone" placeholder="e.g. 0311-9876543"/>
+    </div>
+  </div>
+</div>
+
+<!-- ── STOP 2 FIELD (hidden by default) ── -->
+<div id="stop2-wrap" style="display:none;margin-top:12px;">
+  <!-- Header row with remove button -->
+  <div class="form-group">
+    <label style="display:flex;align-items:center;justify-content:space-between;">
+      🛑 Receiver 2 info/Stop 2
+      <button type="button" onclick="handleRemoveStop(2)" style="background: #ff4d4d; color: white; border: none; border-radius: 5px; width: 32px; height: 32px; font-weight: bold; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">&minus;</button>
+    </label>
+  </div>
+  <!-- Name + Phone (half width each) -->
+  <div class="form-row">
+    <div class="form-group">
+      <label for="stop2ReceiverName">Receiver 2 Name <span style="color:#e74c3c">*</span></label>
+      <input type="text" id="stop2ReceiverName" placeholder="e.g. Ali Hassan" autocomplete="off"/>
+    </div>
+    <div class="form-group">
+      <label for="stop2ReceiverPhone">Contact Number <span style="color:#e74c3c">*</span></label>
+      <input type="tel" id="stop2ReceiverPhone" placeholder="e.g. 0311-9876543"/>
+    </div>
+  </div>
+</div>
+        <!-- LAST RECEIVER DETAILS (immediately after sender phone) -->
+        <div id="lastReceiverDetailsBlock">
+        <div class="form-section-title" id="lastReceiverSection" style="margin-top:8px;margin-bottom:14px;">📥 Last Receiver Details</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="receiverName">Last Receiver Name <span style="color:#e74c3c">*</span></label>
+            <input type="text" id="receiverName" placeholder="e.g. Sara Khan" autocomplete="off"/>
+            <span class="form-error" id="err-receiverName">Please enter receiver's full name.</span>
+          </div>
+          <div class="form-group">
+            <label for="receiverPhone">Contact Number <span style="color:#e74c3c">*</span></label>
+            <input type="tel" id="receiverPhone" placeholder="e.g. 0311-9876543"/>
+            <span class="form-error" id="err-receiverPhone">Please enter receiver's phone number.</span>
+          </div>
+        </div>
+        </div>
+        <!-- ── STEP 2 STATIC BANNER ── -->
+<div style="margin:14px 0 10px;padding:12px 16px;background:#eff6ff;border-left:4px solid #1d4ed8;border-radius:6px;">
+  <span style="font-size:.9rem;font-weight:700;color:#1e3a5f;">
+    👉 Step 2: Ab neeche diye gaye Service Areas se apne sectors lazmi select karein.
+  </span>
+</div>
+
+        <!-- Selected Pickup Area -->
+<div class="form-group" id="pickup-display-section" onclick="activateAreaSelector('pickup')" style="cursor:pointer;">
+  <label for="senderAddress" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <span>🟢 Pickup From <span style="color:#e74c3c">*</span></span>
+    <button type="button" class="area-edit-btn" onclick="editAreaField('pickup')" aria-label="Edit pickup area">✏ Edit</button>
+  </label>
+  <textarea id="senderAddress" data-testid="pickup-area" placeholder="Select from Service Areas section below..." readonly style="cursor:pointer;background:#f8faff;resize:none;pointer-events:none;"></textarea>
+  <span class="form-error" id="err-senderAddress">Please select a pickup area from the Service Areas section.</span>
+</div>
+
+        <!-- In-form selection feedback for Pickup (replaces old floating card badge) -->
+        <div class="selection-feedback" id="feedback-pickup"></div>
+
+        <!-- Pickup: house & street sub-fields removed for residential (commercial shop field only) -->
+        <div class="optional-fields-row">
+          <div class="optional-field-group" style="display:none;">
+            <input type="text" id="pickup_house" placeholder="House/Flat # (Optional)" autocomplete="off" maxlength="60"/>
+          </div>
+          <div class="optional-field-group" style="display:none;">
+            <input type="text" id="pickup_street" placeholder="Street # (Optional)" autocomplete="off" maxlength="60"/>
+          </div>
+          <!-- Shop name (shown for commercial roads only) -->
+          <div class="optional-field-group" style="display:none;">
+            <input type="text" id="pickup_shop" placeholder="Shop / Restaurant / Outlet Name" autocomplete="off" maxlength="100"/>
+          </div>
+        </div>
+
+ 
+
+<!-- ── STOP 1 AREA DROPDOWN (hidden by default) ── -->
+<div id="stop1-area-wrap" style="display:none;margin-top:12px;">
+  <div class="form-group">
+   <label for="stop1Area" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+  <span>🛑 Stop 1 Area</span>
+  <span style="display:flex;align-items:center;gap:6px;">
+    <button type="button" class="area-edit-btn" onclick="editAreaField('stop1Area')" aria-label="Edit stop 1 area">✏ Edit</button>
+    <button type="button" onclick="handleRemoveStop(1)" style="padding:4px 10px;background:#fff0f0;border:1.5px solid #f5c6c6;border-radius:8px;color:#c0392b;font-size:.78rem;font-weight:700;cursor:pointer;">✕ Remove</button>
+  </span>
+</label>
+    <textarea id="stop1Area" placeholder="Select from Service Areas section below..." readonly
+      style="width:100%;padding:12px 14px;border:1.5px solid #d0daea;border-radius:10px;font-size:.95rem;background:#f8faff;outline:none;cursor:pointer;resize:none;pointer-events:auto;"></textarea>
+  </div>
+  <!-- In-form selection feedback for Stop 1 (replaces old floating card badge) -->
+  <div class="selection-feedback" id="feedback-stop1"></div>
+  <!-- Stop 1: house & street sub-fields removed for residential (commercial shop field only) -->
+  <div class="optional-fields-row" id="stop1-optional-fields">
+    <div class="optional-field-group" style="display:none;">
+      <input type="text" id="stop1_house" placeholder="House/Flat # (Optional)" autocomplete="off" maxlength="60"/>
+    </div>
+    <div class="optional-field-group" style="display:none;">
+      <input type="text" id="stop1_street" placeholder="Street # (Optional)" autocomplete="off" maxlength="60"/>
+    </div>
+    <!-- Shop name (shown for commercial roads only) -->
+    <div class="optional-field-group" style="display:none;">
+      <input type="text" id="stop1_shop" placeholder="Shop / Restaurant / Outlet Name" autocomplete="off" maxlength="100"/>
+    </div>
+  </div>
+</div>
+
+<!-- ── STOP 2 AREA DROPDOWN (hidden by default) ── -->
+<div id="stop2-area-wrap" style="display:none;margin-top:12px;">
+  <div class="form-group">
+    <label for="stop2Area" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+  <span>🛑 Stop 2 Area</span>
+  <span style="display:flex;align-items:center;gap:6px;">
+    <button type="button" class="area-edit-btn" onclick="editAreaField('stop2Area')" aria-label="Edit stop 2 area">✏ Edit</button>
+    <button type="button" onclick="handleRemoveStop(2)" style="padding:4px 10px;background:#fff0f0;border:1.5px solid #f5c6c6;border-radius:8px;color:#c0392b;font-size:.78rem;font-weight:700;cursor:pointer;">✕ Remove</button>
+  </span>
+</label>
+    <textarea id="stop2Area" placeholder="Select from Service Areas section below..." readonly
+      style="width:100%;padding:12px 14px;border:1.5px solid #d0daea;border-radius:10px;font-size:.95rem;background:#f8faff;outline:none;cursor:pointer;resize:none;pointer-events:auto;"></textarea>
+  </div>
+  <!-- In-form selection feedback for Stop 2 (replaces old floating card badge) -->
+  <div class="selection-feedback" id="feedback-stop2"></div>
+  <!-- Stop 2: house & street sub-fields removed for residential (commercial shop field only) -->
+  <div class="optional-fields-row" id="stop2-optional-fields">
+    <div class="optional-field-group" style="display:none;">
+      <input type="text" id="stop2_house" placeholder="House/Flat # (Optional)" autocomplete="off" maxlength="60"/>
+    </div>
+    <div class="optional-field-group" style="display:none;">
+      <input type="text" id="stop2_street" placeholder="Street # (Optional)" autocomplete="off" maxlength="60"/>
+    </div>
+    <!-- Shop name (shown for commercial roads only) -->
+    <div class="optional-field-group" style="display:none;">
+      <input type="text" id="stop2_shop" placeholder="Shop / Restaurant / Outlet Name" autocomplete="off" maxlength="100"/>
+    </div>
+  </div>
+</div>
+       <!-- Selected Final Drop Off Area -->
+<div class="form-group" id="dropoff-display-section" onclick="activateAreaSelector('destination')" style="cursor:pointer;">
+  <label for="receiverAddress" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <span><span id="dropoffLabelText">🔴 Final Drop Off</span> <span style="color:#e74c3c">*</span></span>
+    <button type="button" class="area-edit-btn" onclick="editAreaField('destination')" aria-label="Edit destination area">✏ Edit</button>
+  </label>
+  <textarea id="receiverAddress" data-testid="dropoff-area" placeholder="Select from Service Areas section below..." readonly style="cursor:pointer;background:#f8faff;resize:none;pointer-events:none;"></textarea>
+  <span class="form-error" id="err-receiverAddress">Please select a destination area from the Service Areas section.</span>
+</div>
+<!-- In-form selection feedback for Final Drop Off (replaces old floating card badge) -->
+<div class="selection-feedback" id="feedback-dropoff"></div>
+<!-- Final Drop Off: house & street sub-fields removed for residential (commercial shop field only) -->
+        <div class="optional-fields-row" id="dropoff-optional-fields">
+          <div class="optional-field-group" style="display:none;">
+            <input type="text" id="drop_house" placeholder="House/Flat # (Optional)" autocomplete="off" maxlength="60"/>
+          </div>
+          <div class="optional-field-group" style="display:none;">
+            <input type="text" id="drop_street" placeholder="Street # (Optional)" autocomplete="off" maxlength="60"/>
+          </div>
+          <!-- Shop name (shown for commercial roads only) -->
+          <div class="optional-field-group" style="display:none;">
+            <input type="text" id="drop_shop" placeholder="Shop / Restaurant / Outlet Name" autocomplete="off" maxlength="100"/>
+          </div>
+        </div>
+
+
+
+        <!-- ── SERVICE AREAS SELECTOR (inline, between Drop Off Area and Parcel Details) ── -->
+        <div id="service-areas" style="margin-top:24px;margin-bottom:8px;">
+        
+
+          <!-- ══════════════════════════════════════════════════════
+               UPGRADED SERVICE AREAS COMPONENT
+               Features: Search Bar · Real-time Filter · Request Form
+          ══════════════════════════════════════════════════════ -->
+
+          <!-- ① SEARCH BAR -->
+          <div class="sa-search-wrap" id="saSearchWrap">
+            <svg class="sa-search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input
+              type="text"
+              id="saSearchInput"
+              class="sa-search-input"
+              placeholder="Search your area… e.g. Soan Gardens, PWD"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="Search service areas"
+              oninput="saHandleSearch(this.value)"
+            />
+            <button class="sa-clear-btn" id="saClearBtn" onclick="saClearSearch()" aria-label="Clear search" title="Clear search">✕</button>
+          </div>
+
+          <!-- Result count badge (visible while searching) -->
+          <div class="sa-count-row" id="saCountRow" style="display:none;">
+            <span class="sa-count-badge" id="saCountBadge">0</span>
+            <span class="sa-count-label">area matched</span>
+          </div>
+
+          <!-- ② ACCORDION LIST (built dynamically by existing buildAccordion()) -->
+          <div class="accordion-wrap reveal" id="accordionWrap">
+            <!-- Cards rendered by buildAccordion() from locationsGrid -->
+          </div>
+
+          <!-- ③ NOT-FOUND / REQUEST AREA CARD (shown when search has no match) -->
+          <div class="sa-not-found" id="saNotFound" aria-live="polite">
+            <div class="sa-nf-inner">
+              <div class="sa-nf-icon-wrap">🗺️</div>
+              <h4 class="sa-nf-title">Area Not Available Yet</h4>
+              <p class="sa-nf-msg">Sorry, we are currently not available in this area. But we're expanding fast!</p>
+              <p class="sa-nf-prompt">Want us to launch services in your area next?<br>Submit your area name below:</p>
+              <div class="sa-request-row">
+                <input
+                  type="text"
+                  id="saRequestInput"
+                  class="sa-request-input"
+                  placeholder="e.g. G-15, Gulberg Greens…"
+                  maxlength="100"
+                  aria-label="Enter your area name to request service"
+                />
+                <button class="sa-request-btn" type="button" onclick="handleAreaRequestSubmit()">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                  Submit Request
+                </button>
+              </div>
+              <!-- Thank-you confirmation (shown after submit) -->
+              <div class="sa-thankyou" id="saThankyou" role="status">
+                <span class="sa-thankyou-icon">🎉</span>
+                <div class="sa-thankyou-text">
+                  <strong>Thank you for your feedback!</strong><br>
+                  We've recorded your area request and will notify you when we expand there.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Static info note (hidden when not-found is shown) -->
+          <div class="area-info-note reveal" id="saInfoNote" style="transition-delay:.2s; background: #f0f7ff; border: 1px solid #c7dff7; border-radius: 10px; padding: 14px 16px; margin-top: 14px; color: #1a3a5c; font-size: 0.88rem; line-height: 1.6;">
+            <p style="margin: 0;">ℹ️ <strong>Don't worry!</strong> If you cannot find your exact Block/Phase, simply select the closest main area/sector and fill out the remaining details. When you press <strong>'Book a Delivery'</strong> at the bottom, you will be redirected to WhatsApp where you can easily share your exact Google Maps pin or current location directly with us.</p>
+          </div>
+
+        </div>
+        <!-- ── END SERVICE AREAS SELECTOR ── -->
+
+      </div>
       <button class="btn-submit btn-submit-wa" id="submitBtn" onclick="handleBookingSubmit(event)">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 32 32" fill="none" aria-hidden="true" style="flex-shrink:0;">
           <path d="M16 2C8.268 2 2 8.268 2 16c0 2.51.666 4.86 1.824 6.894L2 30l7.322-1.795A13.93 13.93 0 0 0 16 30c7.732 0 14-6.268 14-14S23.732 2 16 2Z" fill="rgba(255,255,255,0.2)"/>
@@ -2995,10 +3030,11 @@ function calculateFare() {
 
   /* ── MAIN AREA ACCORDION CARD ── */
   .acc-card {
+    position: relative; /* anchor for the floating selected-badge in the gap above */
     background: var(--blue-pale);
     border: 1.5px solid var(--blue-light);
     border-radius: 16px;
-    overflow: hidden;
+    overflow: visible; /* allow badge to escape card bounds into the gap above */
     transition: border-color .25s, box-shadow .25s;
   }
   .acc-card.open {
@@ -3014,6 +3050,7 @@ function calculateFare() {
     user-select: none;
     background: transparent;
     border: none;
+    border-radius: 14.5px 14.5px 0 0; /* match card's top corners now that overflow is visible */
     width: 100%;
     text-align: left;
     transition: background .2s;
@@ -3033,6 +3070,9 @@ function calculateFare() {
   .acc-card.open .acc-icon span { filter: brightness(0) invert(1); }
   .acc-title {
     flex: 1; min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
   }
   .acc-title h4 {
     font-size: 1rem; font-weight: 700; color: var(--blue-deep);
@@ -3075,7 +3115,7 @@ function calculateFare() {
     max-height: 0;
     overflow: hidden;
     transition: max-height .38s cubic-bezier(.4,0,.2,1), padding .3s ease;
-    padding: 0 20px;
+    padding: 0;
   }
   .acc-card.open .acc-panel {
     max-height: 600px;
@@ -3087,6 +3127,7 @@ function calculateFare() {
     gap: 9px;
     padding-top: 14px;
     border-top: 1.5px solid var(--blue-light);
+    margin-top: 0;
   }
   .sub-btn {
     background: var(--white);
@@ -3115,6 +3156,162 @@ function calculateFare() {
   }
   .sub-btn:hover::before { filter: brightness(0) invert(1); }
   .sub-btn:active { transform: translateY(0); }
+
+  /* ── FROZEN / DISABLED AREA CARDS (service restriction) ── */
+  .acc-card-frozen {
+    opacity: 0.55;
+    filter: saturate(0.7);
+  }
+  .acc-card-frozen .acc-header {
+    cursor: not-allowed;
+    pointer-events: none; /* blocks header clicks + hover for frozen cards */
+  }
+  .acc-card-frozen .acc-icon {
+    background: #EDEFF3;
+    border-color: #E0E3EA;
+  }
+  .acc-card-frozen .acc-chevron {
+    display: none; /* frozen cards never expand, so hide the affordance */
+  }
+  .acc-card-frozen .acc-subgrid {
+    pointer-events: none; /* belt-and-suspenders: disables sub-btn clicks too */
+  }
+  .acc-card-frozen .sub-btn {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background: #F4F5F8;
+    color: var(--muted);
+  }
+  .acc-card-frozen .sub-btn:hover {
+    transform: none;
+    box-shadow: none;
+    background: #F4F5F8;
+    border-color: var(--blue-light);
+    color: var(--muted);
+  }
+  .acc-soon-badge {
+    display: inline-block;
+    font-size: .65rem;
+    font-weight: 700;
+    letter-spacing: .3px;
+    text-transform: uppercase;
+    color: #8a6d00;
+    background: #FFF3CD;
+    border: 1px solid #FFE082;
+    border-radius: 50px;
+    padding: 2px 9px;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+
+  /* ── IN-FORM SELECTION FEEDBACK ──
+     Replaces the old floating badge that sat above the accordion card.
+     This sits directly inside the main booking form, right under the
+     selected area field (Pickup / Stop 1 / Stop 2 / Final Drop Off) and
+     right above that field's optional House/Flat # row. */
+  .selection-feedback {
+    display: none;
+    margin: 8px 0 12px;
+  }
+  .selection-feedback.visible {
+    display: flex;
+  }
+  .selection-feedback-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    color: #065f46;
+    background: #d1fae5;
+    border: 1.5px solid #6ee7b7;
+    border-radius: 50px;
+    padding: 4px 12px;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(6,95,70,.15);
+    animation: badgePop .18s ease;
+  }
+  @keyframes badgePop {
+    from { opacity: 0; transform: scale(.82); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  /* ── PARTIALLY FROZEN SUB-BUTTONS (within an active card) ── */
+  .sub-btn-frozen {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: #F4F5F8;
+    color: var(--muted);
+    filter: saturate(0.6);
+  }
+  .sub-btn-frozen:hover {
+    transform: none !important;
+    box-shadow: none !important;
+    background: #F4F5F8 !important;
+    border-color: var(--blue-light) !important;
+    color: var(--muted) !important;
+  }
+  .sub-soon-badge {
+    display: inline-block;
+    font-size: .6rem;
+    font-weight: 700;
+    letter-spacing: .3px;
+    text-transform: uppercase;
+    color: #8a6d00;
+    background: #FFF3CD;
+    border: 1px solid #FFE082;
+    border-radius: 50px;
+    padding: 1px 6px;
+    margin-left: 5px;
+    vertical-align: middle;
+  }
+
+  /* ── PARTIAL-FREEZE CARD: broader panel, more breathing room ── */
+  .acc-card--partial .acc-panel {
+    padding: 20px 22px 22px;
+  }
+  .acc-card--partial .acc-subgrid {
+    gap: 11px;
+    padding-top: 18px;
+  }
+  .acc-card--partial .sub-btn {
+    padding: 13px 16px;
+    font-size: .87rem;
+  }
+
+  /* ── SERVICE RESTRICTION TOAST ── */
+  .sr-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    transform: translate(-50%, 20px);
+    max-width: min(92vw, 460px);
+    background: var(--blue-deep);
+    color: #fff;
+    padding: 14px 18px;
+    border-radius: 14px;
+    box-shadow: 0 14px 36px rgba(10,31,68,.35);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: .88rem;
+    line-height: 1.5;
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease, transform .25s ease;
+  }
+  .sr-toast.sr-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  .sr-toast-icon { flex-shrink: 0; font-size: 1.1rem; line-height: 1.4; }
+  .sr-toast-text { flex: 1; }
+  @media (max-width: 480px) {
+    .sr-toast { bottom: 16px; font-size: .82rem; padding: 12px 14px; }
+  }
 
   /* ── BOTTOM FALLBACK WA BUTTON ── */
   .area-wa-fallback {
@@ -3546,6 +3743,20 @@ function calculateFare() {
     align-items: center;
     gap: 8px;
     margin-bottom: 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .c2c-policy-chevron {
+    margin-left: auto;
+    color: #9c5a00;
+    font-size: .8rem;
+    transition: transform .15s ease;
+  }
+  .c2c-policy-teaser {
+    margin: 0 0 2px;
+    font-size: .78rem;
+    color: #8a5a1f;
+    line-height: 1.5;
   }
   .c2c-policy-icon {
     font-size: 1.1rem;
@@ -3670,7 +3881,7 @@ function calculateFare() {
         <span class="card-feature-pill">💊 Medicine Delivery</span>
         <span class="card-feature-pill">🛒 Ration / Supermarket</span>
         <span class="card-feature-pill">🛵 Shop on Request</span>
-        <span class="card-feature-pill">💰 COD (Max Rs. 1,000) &amp;</span>
+        <span class="card-feature-pill">💰 COD (Max Rs. 500) &amp;</span>
         <span class="card-feature-pill">⚡ Instant Purchase</span>
       </div>
     </div>
@@ -3718,7 +3929,7 @@ function calculateFare() {
     <div class="step reveal" style="transition-delay:.2s">
       <div class="step-num">3</div>
       <h3>Confirm Booking</h3>
-      <p>Confirm your fare, accept safety terms, and choose to pay via Cash on Delivery (up to Rs. 1,000) or online transfer for multi-stop tasks.</p>
+      <p>Confirm your fare, accept safety terms, and choose to pay via Cash on Delivery (up to Rs. 500) or online transfer for multi-stop tasks.</p>
     </div>
     <div class="step reveal" style="transition-delay:.3s">
       <div class="step-num">4</div>
@@ -3823,7 +4034,7 @@ function calculateFare() {
     <small style="color: #cbd5e1; display: block; margin-top: 2px;">(Includes 10 mins free waiting time. Starting from 11th minute, Rs. 3 / min charges apply.)</small>
 
     <p style="margin-top: 12px;">🛍️ <strong>Shopping + Delivery:</strong> Base Fare Rs. 200 (Pehle 2 KM + 1st Shop included) | Per Extra Shop: Rs. 80</p>
-    <small style="color: #cbd5e1; display: block; margin-top: 2px;">(1st Shop: 15 mins free. Extra Shop: +7 mins free. Extra shopping time: Rs. 3 / min charges apply. Max COD: Rs. 1,000)</small>
+    <small style="color: #cbd5e1; display: block; margin-top: 2px;">(1st Shop: 15 mins free. Extra Shop: +7 mins free. Extra shopping time: Rs. 3 / min charges apply, capped at Rs. 30. Max COD: Rs. 500)</small>
 
     <p style="margin-top: 12px;">📍 <strong>Multi-Stop Delivery:</strong> Base Fare Rs. 250 (Up to 3 Drops / 4 Stops total) | Extra KM: Rs. 30 / KM</p>
     <small style="color: #cbd5e1; display: block; margin-top: 2px;">(Strictly 100% Advance Online Payment Only — No COD allowed for this service)</small>
@@ -4205,6 +4416,24 @@ function calculateFare() {
         </button>
         <div class="faq-answer" role="region">
           <div class="faq-answer-inner">Sahi map location pin, mukammal address, aur active contact number dena customer ki zimmedari hai. Agar drop-off location par ghalat pin ya band phone ki wajah se delivery na ho sake, toh parcel wapas pickup point pohnchaya jayega aur customer ko aane-jaane dono taraf ka mukammal fare aur waiting charges pay karne honge.</div>
+        </div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question" onclick="toggleFaq(this)" aria-expanded="false">
+          Shopping aur delivery me kitna time lagta hai?
+          <span class="faq-chevron"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
+        </button>
+        <div class="faq-answer" role="region">
+          <div class="faq-answer-inner">Humari shopping aur delivery service aam taur par 60 se 90 minutes me mukammal hoti hai.</div>
+        </div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question" onclick="toggleFaq(this)" aria-expanded="false">
+          Kya shopping me kisi emergency item ki instant delivery hosakti hai?
+          <span class="faq-chevron"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
+        </button>
+        <div class="faq-answer" role="region">
+          <div class="faq-answer-inner">Humari standard timing 60-90 mins hai. Kisi bhi shadeed emergency (jaise life-saving medicines) ke liye qareebi store se ruju karein.</div>
         </div>
       </div>
     </div>
@@ -4982,23 +5211,28 @@ function calculateFare() {
   let _stop1Place         = null;
   let _stop2Place         = null;
 
-  /* ── FARE FORMULA — strict if/else per service type ── */
+  /* ── FARE FORMULA — BASE FARE ONLY for now.
+     Google Maps API is not yet connected, so the internal x/y grid distance
+     is only approximate (not real road distance). Charging extra per-km on
+     an approximate number would show customers a wrong "exact" price, so we
+     intentionally do NOT add distance cost to the fare yet — only the fixed
+     base fare is shown. Once Maps API is live, re-enable extraDistCost below. ── */
   function calcDistanceFare(km) {
     var activeService = document.querySelector('input[name="serviceType"]:checked');
     var currentType   = activeService ? activeService.value : "normal";
 
     if (currentType === "shopping") {
       // ── Condition B: Shopping + Delivery ──
-      var baseFare        = BASE_FARE_SHOPPING;                       // Rs. 200
-      var extraKm         = Math.max(0, km - FREE_KM);
-      var extraDistCost   = extraKm * RATE_PER_KM;
-     return Math.round(baseFare + extraDistCost);
+      var baseFare = BASE_FARE_SHOPPING;                       // Rs. 200
+      // var extraKm       = Math.max(0, km - FREE_KM);
+      // var extraDistCost = extraKm * RATE_PER_KM;             // disabled — see note above
+      return Math.round(baseFare);
     } else {
       // ── Condition A: Normal C2C Delivery ──
-      var baseFare        = BASE_FARE_NORMAL;                         // Rs. 100
-      var extraKm         = Math.max(0, km - FREE_KM);
-      var extraDistCost   = extraKm * RATE_PER_KM;
-      return Math.round(baseFare + extraDistCost);
+      var baseFare = BASE_FARE_NORMAL;                         // Rs. 100
+      // var extraKm       = Math.max(0, km - FREE_KM);
+      // var extraDistCost = extraKm * RATE_PER_KM;             // disabled — see note above
+      return Math.round(baseFare);
     }
   }
 
@@ -5057,6 +5291,10 @@ _cachedDistanceFare = calcDistanceFare(totalKm);
     if (_cachedDistanceKm === null) {
       _cachedDistanceFare = (serviceType === 'shopping') ? BASE_FARE_SHOPPING : BASE_FARE_NORMAL;
     }
+    // Show the surcharge note only when the heavier weight range is selected
+    const weightVal = document.getElementById('parcelWeight').value;
+    const notice = document.getElementById('weightNotice');
+    if (notice) notice.style.display = (weightVal === '10kg-20kg') ? 'block' : 'none';
     updateFare();
   }
 
@@ -5101,40 +5339,56 @@ function toggleWeightOrPolicy() {
   }
 
   /* ── INSURANCE TOGGLE ── */
-  /* ── DECLARED VALUE FREEZE (max: 1000 for Shopping, 5000 for C2C) ── */
+  /* ── DECLARED VALUE HANDLING ──
+     Rule 1 (Normal C2C): hard-capped at Rs. 5,000 — this is the company's
+       insurance coverage ceiling, so clamping the number here is correct.
+     Rule 2 (Shopping + Delivery): NOT clamped anymore. If the customer types
+       more than Rs. 500, we leave their number alone and instead show a
+       persistent message that amounts above Rs. 500 require 100% advance
+       online payment. This avoids silently overwriting what they typed. */
   function clampDeclaredValue() {
     const input = document.getElementById('declaredItemValue');
     if (!input) return;
-    const isShopping = serviceType === 'shopping';
-    const maxLimit   = isShopping ? 1000 : 5000;
-    const val = parseFloat(input.value);
-    if (val > maxLimit) {
-      input.value = maxLimit;
-      // Hide both warnings first, then show the relevant one
-      const c2cMsg      = document.getElementById('declaredValueLimitMsg');
-      const shoppingMsg = document.getElementById('shoppingCodHint');
-      if (c2cMsg)      { c2cMsg.style.display = 'none';      clearTimeout(c2cMsg._hideTimer); }
-      if (shoppingMsg) { shoppingMsg.style.display = 'none'; clearTimeout(shoppingMsg._hideTimer); }
-      const activeMsg = isShopping ? shoppingMsg : c2cMsg;
-      if (activeMsg) {
-        activeMsg.style.display = 'flex';
-        activeMsg._hideTimer = setTimeout(() => { activeMsg.style.display = 'none'; }, 3500);
+    const isShopping  = serviceType === 'shopping';
+    const val         = parseFloat(input.value) || 0;
+    const c2cMsg      = document.getElementById('declaredValueLimitMsg');
+    const shoppingMsg = document.getElementById('shoppingCodHint');
+
+    if (isShopping) {
+      // No clamping — just show/hide the advance-payment notice.
+      if (shoppingMsg) {
+        clearTimeout(shoppingMsg._hideTimer);
+        if (val > 500) {
+          shoppingMsg.innerHTML = '💳 Rs. 500 se zyada shopping ke liye <strong>100% advance online payment</strong> (JazzCash/EasyPaisa/NayaPay/SadaPay) lazmi hai. Payment details aapko WhatsApp par milengi.';
+          shoppingMsg.style.display = 'block';
+        } else {
+          shoppingMsg.style.display = 'none';
+        }
       }
+      if (c2cMsg) { c2cMsg.style.display = 'none'; clearTimeout(c2cMsg._hideTimer); }
+    } else {
+      // Normal C2C — insurance coverage ceiling, still clamped.
+      if (val > 5000) {
+        input.value = 5000;
+        if (c2cMsg) {
+          c2cMsg.style.display = 'flex';
+          clearTimeout(c2cMsg._hideTimer);
+          c2cMsg._hideTimer = setTimeout(() => { c2cMsg.style.display = 'none'; }, 3500);
+        }
+      }
+      if (shoppingMsg) { shoppingMsg.style.display = 'none'; clearTimeout(shoppingMsg._hideTimer); }
     }
+
+    /* Declared value crossing Rs. 500 changes whether an online
+       payment method is mandatory — refresh that UI too. */
+    if (typeof updatePaymentMandatoryUI === 'function') updatePaymentMandatoryUI();
   }
 
   function handleInsuranceToggle() {
     const insurance = document.getElementById('insuranceCheck');
     const sub = document.getElementById('insuranceSubPoints');
-    const fragile = document.getElementById('fragilePackingCheck');
-    if (insurance && sub && fragile) {
-      if (insurance.checked) {
-        sub.style.display = 'block';
-        fragile.checked = true;
-      } else {
-        sub.style.display = 'none';
-        fragile.checked = false;
-      }
+    if (insurance && sub) {
+      sub.style.display = insurance.checked ? 'block' : 'none';
     }
     updateFare();
   }
@@ -5157,21 +5411,14 @@ function toggleWeightOrPolicy() {
     /* Distance fare */
     document.getElementById('fareDistance').textContent = `Rs. ${_cachedDistanceFare}`;
 
-    /* km breakdown label + inline Distance Fare label */
+    /* km breakdown row — hidden for now; distance is not billed until
+       Google Maps API is connected (see calcDistanceFare note above). */
     const kmLabel = document.getElementById('fareDistKmLabel');
+    const kmDetailRow = document.getElementById('fareDistDetail');
     const distLabel = document.getElementById('fareDistLabel');
-    if (_cachedDistanceKm !== null) {
-      kmLabel.classList.remove('fare-calculating');
-      const extra = _cachedDistanceKm > FREE_KM
-        ? ` · ${(_cachedDistanceKm - FREE_KM).toFixed(1)} km billed @ Rs.${RATE_PER_KM}/km`
-        : ' · within free 2 km zone';
-      kmLabel.textContent = `📏 ${_cachedDistanceKm.toFixed(1)} km total${extra}`;
-      if (distLabel) distLabel.textContent = `📍 Distance Fare (${_cachedDistanceKm.toFixed(1)} km)`;
-    } else {
-      kmLabel.classList.remove('fare-calculating');
-      kmLabel.textContent = '— Select both locations above to calculate';
-      if (distLabel) distLabel.textContent = '📍 Distance Fare';
-    }
+    if (kmDetailRow) kmDetailRow.style.display = 'none';
+    const isShoppingNow = document.querySelector('input[name="serviceType"]:checked')?.value === 'shopping';
+    if (distLabel) distLabel.textContent = isShoppingNow ? '📍 Shopping + Delivery Fare' : '📍 Normal Delivery Fare';
 
     /* Weight */
     const weight      = document.getElementById('parcelWeight').value;
@@ -5219,7 +5466,6 @@ function toggleWeightOrPolicy() {
       if (breakdown) {
         breakdown.classList.add('visible');
         breakdown.innerHTML =
-          `📏 Estimated Distance: <strong>${_cachedDistanceKm.toFixed(1)} km</strong> &nbsp;|&nbsp; ` +
           `🚴 Delivery Fare: <strong>Rs. ${_cachedDistanceFare}</strong> &nbsp;|&nbsp; ` +
           `🔐 Insurance Fee: <strong>Rs. ${insuranceFee}</strong> &nbsp;|&nbsp; ` +
           `💰 Total Payable Bill: <strong>Rs. ${total}</strong>`;
@@ -5227,7 +5473,7 @@ function toggleWeightOrPolicy() {
       if (fareNotice) fareNotice.style.display = 'block';
       /* Update status badge to "Live" green */
       if (statusDot)  { statusDot.style.background = '#25D366'; }
-      if (statusText) { statusText.textContent = `✅ Estimated Calculation — ${_cachedDistanceKm.toFixed(1)} km route`; }
+      if (statusText) { statusText.textContent = `✅ Locations Confirmed — Base Fare Applied`; }
       if (statusBadge) { statusBadge.style.background = '#F1F8F1'; statusBadge.style.borderColor = '#A5D6A7'; statusBadge.style.color = '#2E7D32'; }
       /* Pulse the fare summary panel so the user notices it updated */
       pulseFareSummary();
@@ -5252,79 +5498,113 @@ function toggleWeightOrPolicy() {
       label: 'Bahria Town',
       icon: '🏘️',
       desc: 'Phase 1, 2, 3, 4, 5, 6 · Safari Homes · Arena Villas · Civic Center',
-      match: (name) => name.toLowerCase().includes('bahria') || name.toLowerCase().includes('garden city')
+      match: (name) => name.toLowerCase().includes('bahria') || name.toLowerCase().includes('garden city'),
+      restricted: false
     },
     {
       key: 'pwd',
       label: 'PWD Housing Society',
       icon: '🏠',
       desc: 'Block A, B, C, D • PWD Commercial Main Road',
-      match: (name) => name.toLowerCase().includes('pwd')
+      match: (name) => name.toLowerCase().includes('pwd'),
+      restricted: false
     },
     {
       key: 'soan',
       label: 'Soan Gardens',
       icon: '🌿',
       desc: 'Block A, B, C, D, E, F, G, H, I, J, K',
-      match: (name) => name.toLowerCase().includes('soan')
+      match: (name) => name.toLowerCase().includes('soan'),
+      restricted: false
     },
     {
       key: 'pakistan',
       label: 'Pakistan Town',
       icon: '🏙️',
       desc: 'Phase 1 & Phase 2',
-      match: (name) => name.toLowerCase().includes('pakistan town')
+      match: (name) => name.toLowerCase().includes('pakistan town'),
+      restricted: false
     },
     {
       key: 'river',
       label: 'River Gardens',
       icon: '🌊',
       desc: 'Block A & Block B',
-      match: (name) => name.toLowerCase().includes('river gardens')
+      match: (name) => name.toLowerCase().includes('river gardens'),
+      restricted: false
     },
     {
       key: 'korang',
       label: 'Korang Town',
       icon: '🏡',
       desc: 'Main, Extension & Commercial',
-      match: (name) => name.toLowerCase().includes('korang')
+      match: (name) => name.toLowerCase().includes('korang'),
+      restricted: false
     },
     {
       key: 'media',
       label: 'Media Town & Surroundings',
       icon: '📡',
       desc: 'Block A, Block B, Block C & Doctors Housing Society',
-      match: (name) => name.toLowerCase().includes('media town') || name.toLowerCase().includes('doctors')
+      match: (name) => name.toLowerCase().includes('media town') || name.toLowerCase().includes('doctors'),
+      restricted: false
     },
     {
       key: 'policefoundation',
       label: 'Police Foundation (O-9)',
       icon: '🛡️',
       desc: 'Block A, B, C, D, E, F',
-      match: (name) => name.toLowerCase().includes('police foundation')
+      match: (name) => name.toLowerCase().includes('police foundation'),
+      restricted: false
     },
     {
       key: 'cbr',
       label: 'CBR Town',
       icon: '🏛️',
       desc: 'Phase 1 • Block A • Block B • Block C • Block D • Executive Block',
-      match: (name) => name.toLowerCase().includes('cbr town')
+      match: (name) => name.toLowerCase().includes('cbr town'),
+      restricted: false
   },
   {
     key: 'agochs',
     label: 'Accounts Group (AGOCHS)',
     icon: '🛡️',
     desc: 'Zone 5 Housing Society',
-    match: (name) => name.toLowerCase().includes('agochs') || name.toLowerCase().includes('accounts group')
+    match: (name) => name.toLowerCase().includes('agochs') || name.toLowerCase().includes('accounts group'),
+    restricted: false
   },
   {
     key: 'commercial',
     label: 'Commercial Roads',
     icon: '🏬',
     desc: 'PWD Main Boulevard · Bahria Town Civic Center · Soan Avenue · Korang Road · Main Corniche Road · Quaid-e-Azam Avenue (Soan Gardens) · Central Avenue Road (Zone 5)',
-    match: (name) => ['PWD Main Boulevard','Bahria Town Civic Center','Soan Avenue (Main Commercial)','Main Korang Road','Main Corniche Road','Quaid-e-Azam Avenue (Soan Gardens)','Central Avenue Road (Zone 5)'].includes(name)
+    match: (name) => ['PWD Main Boulevard','Bahria Town Civic Center','Soan Avenue (Main Commercial)','Main Korang Road','Main Corniche Road','Quaid-e-Azam Avenue (Soan Gardens)','Central Avenue Road (Zone 5)'].includes(name),
+    restricted: false
   }
 ];
+
+/* ── SERVICE RESTRICTION MESSAGE (frozen-area click handler) ── */
+const SERVICE_RESTRICTION_MESSAGE = 'Coming Soon! We are currently expanding our services and will be live in your area very soon. Currently, we are only serving in PWD Housing Society.';
+
+function showServiceRestrictionToast() {
+  var toast = document.getElementById('serviceRestrictionToast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'serviceRestrictionToast';
+    toast.className = 'sr-toast';
+    toast.innerHTML = '<span class="sr-toast-icon">🚧</span><span class="sr-toast-text">' + SERVICE_RESTRICTION_MESSAGE + '</span>';
+    document.body.appendChild(toast);
+  }
+  /* Restart animation if already visible */
+  toast.classList.remove('sr-visible');
+  void toast.offsetWidth; /* force reflow so the animation can re-trigger */
+  toast.classList.add('sr-visible');
+
+  clearTimeout(window._srToastTimer);
+  window._srToastTimer = setTimeout(function () {
+    toast.classList.remove('sr-visible');
+  }, 3200);
+}
 /* ═══════════════════════════════════════════════════
    COMMERCIAL ROAD DETECTION + FIELD TOGGLE LOGIC
 ═══════════════════════════════════════════════════ */
@@ -5351,15 +5631,94 @@ function updateFieldsForSection(sectionKey, selectedName) {
   var hEl = document.getElementById(ids.h);
   var sEl = document.getElementById(ids.s);
   var shEl = document.getElementById(ids.sh);
-  if (isCommercial) {
-    if (hEl)  { hEl.closest('.optional-field-group').style.display  = 'none'; hEl.value  = ''; }
-    if (sEl)  { sEl.closest('.optional-field-group').style.display  = 'none'; sEl.value  = ''; }
-    if (shEl) { shEl.closest('.optional-field-group').style.display = '';                       }
+  // House/Flat # and Street # sub-fields are permanently removed from view
+  // for both commercial and residential selections.
+  if (hEl)  { hEl.closest('.optional-field-group').style.display  = 'none'; hEl.value  = ''; }
+  if (sEl)  { sEl.closest('.optional-field-group').style.display  = 'none'; sEl.value  = ''; }
+  if (isCommercial && !(sectionKey === 'destination' && serviceType === 'shopping')) {
+    if (shEl) { shEl.closest('.optional-field-group').style.display = ''; }
   } else {
-    if (hEl)  { hEl.closest('.optional-field-group').style.display  = '';                       }
-    if (sEl)  { sEl.closest('.optional-field-group').style.display  = '';                       }
     if (shEl) { shEl.closest('.optional-field-group').style.display = 'none'; shEl.value = ''; }
   }
+}
+
+/* ═══════════════════════════════════════════════════
+   SMART AUTO-SCROLL / HIGHLIGHT HELPERS
+   Used after an area selection is completed:
+   - Commercial roads → scroll to + highlight the revealed
+     Shop/Restaurant field (unchanged original behavior).
+   - Residential towns/sectors → scroll to + highlight the
+     NEXT logical section the customer should act on next,
+     since the house/street sub-fields no longer exist.
+═══════════════════════════════════════════════════ */
+
+/* Generic scroll + border-flash highlight for a block/section (no focus). */
+function _scrollToAndHighlight(el) {
+  if (!el) return;
+  var rect   = el.getBoundingClientRect();
+  var navH   = window.innerWidth <= 640 ? 64 : 82;
+  var target = window.pageYOffset + rect.top - navH - 80;
+  window.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+  setTimeout(function() {
+    el.style.outline    = '3px solid #1d4ed8';
+    el.style.boxShadow  = '0 0 0 4px rgba(29,78,216,0.18)';
+    el.style.borderRadius = el.style.borderRadius || '10px';
+    setTimeout(function() {
+      el.style.outline   = '';
+      el.style.boxShadow = '';
+    }, 2200);
+  }, 600);
+}
+
+/* Scroll + highlight + focus for an actual input field (e.g. Shop/Restaurant name). */
+function _scrollToAndHighlightInput(el) {
+  if (!el) return;
+  var rect   = el.getBoundingClientRect();
+  var navH   = window.innerWidth <= 640 ? 64 : 82;
+  var target = window.pageYOffset + rect.top - navH - 80;
+  window.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+  setTimeout(function() {
+    el.focus();
+    el.style.outline   = '3px solid #1d4ed8';
+    el.style.boxShadow = '0 0 0 4px rgba(29,78,216,0.18)';
+    setTimeout(function() {
+      el.style.outline   = '';
+      el.style.boxShadow = '';
+    }, 2200);
+  }, 600);
+}
+
+/* Work out which section/button should be highlighted next, based on which
+   area selection was just completed and which stops currently exist. */
+function _getNextAreaTarget(completedArea) {
+  var stop1Wrap  = document.getElementById('stop1-area-wrap');
+  var stop2Wrap  = document.getElementById('stop2-area-wrap');
+  var addStopBtn = document.getElementById('addStopBtn');
+  var dropoffSection      = document.getElementById('dropoff-display-section');
+  var lastReceiverSection = document.getElementById('lastReceiverSection');
+  var stop1Visible  = !!(stop1Wrap && stop1Wrap.style.display !== 'none');
+  var stop2Visible  = !!(stop2Wrap && stop2Wrap.style.display !== 'none');
+  var canAddMoreStops = !!(addStopBtn && typeof addStopBtn.onclick !== 'undefined' && addStopBtn.onclick !== null);
+
+  if (completedArea === 'pickup') {
+    if (stop1Visible) return stop1Wrap;
+    return dropoffSection;
+  }
+  if (completedArea === 'stop1Area') {
+    if (stop2Visible) return stop2Wrap;
+    if (canAddMoreStops) return addStopBtn;
+    return dropoffSection;
+  }
+  if (completedArea === 'stop2Area') {
+    return dropoffSection;
+  }
+  if (completedArea === 'destination') {
+    /* Last area field — point the customer to the Last Receiver Details
+       section (name + contact number), the next thing they must fill in
+       before booking. */
+    return lastReceiverSection || document.getElementById('submitBtn');
+  }
+  return null;
 }
   /* ── ACCORDION STATE ── */
   let _activeField = null;   // 'pickup' | 'destination' | null
@@ -5376,17 +5735,34 @@ function updateFieldsForSection(sectionKey, selectedName) {
     AREA_GROUPS.forEach((group) => {
       /* Filter matching sub-locations from the master grid */
       const subs = locationsGrid.filter(loc => group.match(loc.name));
+      /* If group has frozenSubs, sort: active items first, frozen items below */
+      if (typeof group.frozenSubs === 'function') {
+        subs.sort((a, b) => {
+          const aFrozen = group.frozenSubs(a.name) ? 1 : 0;
+          const bFrozen = group.frozenSubs(b.name) ? 1 : 0;
+          return aFrozen - bFrozen;
+        });
+      }
+      const isRestricted = !!group.restricted;
 
       /* Create card */
       const card = document.createElement('div');
-      card.className = 'acc-card';
+      card.className = 'acc-card' + (isRestricted ? ' acc-card-frozen' : '') + (typeof group.frozenSubs === 'function' ? ' acc-card--partial' : '');
       card.id = 'acc-' + group.key;
+      if (isRestricted) card.setAttribute('aria-disabled', 'true');
+
+      /* Frozen cards: header opens the toast instead of the accordion;
+         sub-buttons are rendered non-interactive and also show the toast
+         on click (defensive, in case they're reached via keyboard/touch). */
+      const headerClick = isRestricted
+        ? "showServiceRestrictionToast()"
+        : `toggleAccordion('${group.key}')`;
 
       card.innerHTML = `
-        <button class="acc-header" type="button" onclick="toggleAccordion('${group.key}')">
+        <button class="acc-header" type="button" onclick="${headerClick}" ${isRestricted ? 'aria-disabled="true"' : ''}>
           <div class="acc-icon"><span>${group.icon}</span></div>
           <div class="acc-title">
-            <h4>${group.label}</h4>
+            <h4>${group.label}${isRestricted ? ' <span class="acc-soon-badge">Coming Soon</span>' : ''}</h4>
             <p><span class="preview-list">${
               group.desc
                 .split(/[·•,]/)
@@ -5402,13 +5778,10 @@ function updateFieldsForSection(sectionKey, selectedName) {
         </button>
         <div class="acc-panel">
           <div class="acc-subgrid" id="subgrid-${group.key}">
-            ${subs.map(loc => `
-              <button
-                class="sub-btn"
-                type="button"
-                onclick="selectAreaLocation('${group.label}', '${loc.name.replace(/'/g, "\\'")}')"
-              >${loc.name.replace(group.label + ' - ', '').replace(group.label, '').replace(', ' + group.label, '').trim()}</button>
-            `).join('')}
+            ${subs.map(loc => {
+              const isSubFrozen = isRestricted || (typeof group.frozenSubs === 'function' && group.frozenSubs(loc.name));
+              return `<button class="sub-btn${isSubFrozen && !isRestricted ? ' sub-btn-frozen' : ''}" type="button" ${isSubFrozen ? 'tabindex="-1" aria-disabled="true" onclick="showServiceRestrictionToast()"' : `onclick="selectAreaLocation('${group.label}', '${loc.name.replace(/'/g, "\\'")}')"`}>${loc.name.replace(group.label + ' - ', '').replace(group.label, '').replace(', ' + group.label, '').trim()}${isSubFrozen && !isRestricted ? ' <span class="sub-soon-badge">Soon</span>' : ''}</button>`;
+            }).join('')}
           </div>
         </div>
       `;
@@ -5420,6 +5793,11 @@ function updateFieldsForSection(sectionKey, selectedName) {
   function toggleAccordion(key) {
     const card = document.getElementById('acc-' + key);
     if (!card) return;
+    /* Frozen/disabled areas never expand — show the polite notice instead */
+    if (card.classList.contains('acc-card-frozen')) {
+      showServiceRestrictionToast();
+      return;
+    }
     const isOpen = card.classList.contains('open');
     /* Close all */
     document.querySelectorAll('.acc-card').forEach(c => c.classList.remove('open'));
@@ -5484,8 +5862,8 @@ function updateFieldsForSection(sectionKey, selectedName) {
       if (isMatch) {
         card.style.display = '';
         matched++;
-        /* Auto-open the single unique match */
-        if (matched === 1) {
+        /* Auto-open the single unique match — but never auto-expand a frozen/restricted area */
+        if (matched === 1 && !card.classList.contains('acc-card-frozen')) {
           var key = card.id.replace('acc-', '');
           /* Only open if not already open */
           if (!card.classList.contains('open')) {
@@ -5692,6 +6070,36 @@ function updateFieldsForSection(sectionKey, selectedName) {
     }
   }
 
+  /* ── IN-FORM SELECTION FEEDBACK HELPERS ──
+     Each of the four fields (pickup / destination / stop1Area / stop2Area)
+     has a single, fixed feedback container in the main form, right under its
+     area field and right above its House/Flat # row. Because each field owns
+     exactly one container, showing a new field's feedback can never collide
+     with or hide another field's feedback. */
+  var _FEEDBACK_EL_IDS = {
+    pickup:      'feedback-pickup',
+    destination: 'feedback-dropoff',
+    stop1Area:   'feedback-stop1',
+    stop2Area:   'feedback-stop2'
+  };
+  function _showSelectionFeedback(field, label) {
+    var elId = _FEEDBACK_EL_IDS[field];
+    var el = elId ? document.getElementById(elId) : null;
+    if (!el) return;
+    el.innerHTML = '<span class="selection-feedback-badge">✔ ' + label + '</span>';
+    el.classList.add('visible');
+  }
+  function _clearSelectionFeedback(field) {
+    var elId = _FEEDBACK_EL_IDS[field];
+    var el = elId ? document.getElementById(elId) : null;
+    if (!el) return;
+    el.innerHTML = '';
+    el.classList.remove('visible');
+  }
+  function _clearAllSelectionFeedback() {
+    Object.keys(_FEEDBACK_EL_IDS).forEach(function(f) { _clearSelectionFeedback(f); });
+  }
+
   /**
    * Resets location selections back to idle so the user can re-pick.
    * Called by the ✏️ Edit button on the route summary strip.
@@ -5725,6 +6133,8 @@ function updateFieldsForSection(sectionKey, selectedName) {
     _updateSelectionDisplay();
     /* Remove any done-tick labels */
     document.querySelectorAll('.done-tick').forEach(function(t) { t.remove(); });
+    /* Remove all in-form selection feedback */
+    _clearAllSelectionFeedback();
     /* Restore orange floating button when form is reset */
     var stickyBar = document.getElementById('mobileStickyBar');
     if (stickyBar) { stickyBar.style.display = 'flex'; }
@@ -5732,8 +6142,8 @@ function updateFieldsForSection(sectionKey, selectedName) {
 
   /* ── UPDATE EMBEDDED SELECTION DISPLAY BOXES + FLOW BANNER ── */
   function _updateSelectionDisplay() {
-    var pickVal = (document.getElementById('pickupLocation') || {}).value || '';
-    var destVal = (document.getElementById('destinationLocation') || {}).value || '';
+    var pickVal = (document.getElementById('pickupLocation') || {}).value || (document.getElementById('senderAddress') || {}).value || '';
+    var destVal = (document.getElementById('destinationLocation') || {}).value || (document.getElementById('receiverAddress') || {}).value || '';
 
     var boxPickup = document.getElementById('areaSelBoxPickup');
     var boxDest   = document.getElementById('areaSelBoxDest');
@@ -5791,8 +6201,10 @@ function updateFieldsForSection(sectionKey, selectedName) {
      Does NOT wipe existing selections unless needed (destination can't be re-picked
      without a valid pickup, so picking pickup resets dest automatically).          */
   function editAreaField(field) {
-    /* If field is 'destination' but no pickup is set, redirect to pickup first */
-    if (field === 'destination' && !_pickupPlace) {
+    /* If field is 'destination' but no pickup is set, redirect to pickup first
+       — this only applies to Normal C2C, since Shopping + Delivery hides the
+       Pickup field entirely and only needs the Delivery Address. */
+    if (field === 'destination' && !_pickupPlace && serviceType !== 'shopping') {
       field = 'pickup';
     }
 
@@ -5817,6 +6229,9 @@ function updateFieldsForSection(sectionKey, selectedName) {
       var _gbb1 = document.getElementById('gridBillBreakdown'); if (_gbb1) _gbb1.classList.remove('visible');
       updateFare();
       document.querySelectorAll('.done-tick').forEach(function(t) { t.remove(); });
+      /* Clear pickup + destination in-form feedback since both fields are being reset */
+      _clearSelectionFeedback('pickup');
+      _clearSelectionFeedback('destination');
       _applyLocationVisibility();
       _updateSelectionDisplay();
     } else if (field === 'destination' && _locationUIState === 'both_done') {
@@ -5831,6 +6246,8 @@ function updateFieldsForSection(sectionKey, selectedName) {
       _locationUIState    = 'pickup_done';
       var _gbb2 = document.getElementById('gridBillBreakdown'); if (_gbb2) _gbb2.classList.remove('visible');
       updateFare();
+      /* Clear only the destination in-form feedback */
+      _clearSelectionFeedback('destination');
       _applyLocationVisibility();
       _updateSelectionDisplay();
     }
@@ -5848,8 +6265,10 @@ function updateFieldsForSection(sectionKey, selectedName) {
 
   /* ── ACTIVATE SELECTOR (called when a location field is tapped) ── */
   function activateAreaSelector(field) {
-    /* Guard: destination cannot be selected before pickup is set */
-    if (field === 'destination' && _locationUIState === 'idle') return;
+    /* Guard: destination cannot be selected before pickup is set — waived for
+       Shopping + Delivery, since Pickup is hidden and never reaches
+       'pickup_done'. Same scroll-to-Service-Area path as Normal C2C runs below. */
+    if (field === 'destination' && _locationUIState === 'idle' && serviceType !== 'shopping') return;
 
     if (_locationUIState === 'both_done') {
       if (field === 'pickup') {
@@ -5956,17 +6375,19 @@ function updateFieldsForSection(sectionKey, selectedName) {
         s1.value = s1Val;
         s1.classList.add('has-value');
         updateFieldsForSection('stop1Area', subName);
-        /* ── HIGHLIGHT REMOVE + SCROLL UP after stop1 selection ── */
+        /* ── HIGHLIGHT REMOVE + AUTO-SCROLL: commercial shows Shop field
+           (unchanged), residential now scrolls to the next logical block
+           (Stop 2 / Last Receiver Details) instead of the removed
+           house/street fields. ── */
         s1.classList.remove('field-highlight');
         activeSelectionMode = null;
         _activeField = null;
         recalcMultiStopFare();
         setTimeout(function() {
-          var stopWrap = document.getElementById('stop1-area-wrap');
-          if (stopWrap) {
-            var navH = window.innerWidth <= 640 ? 64 : 82;
-            var top = stopWrap.getBoundingClientRect().top + window.pageYOffset - navH - 16;
-            window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+          if (COMMERCIAL_ROAD_NAMES.includes(subName)) {
+            _scrollToAndHighlightInput(document.getElementById('stop1_shop'));
+          } else {
+            _scrollToAndHighlight(_getNextAreaTarget('stop1Area'));
           }
         }, 150);
       }
@@ -5977,17 +6398,19 @@ function updateFieldsForSection(sectionKey, selectedName) {
         s2.value = s2Val;
         s2.classList.add('has-value');
         updateFieldsForSection('stop2Area', subName);
-        /* ── HIGHLIGHT REMOVE + SCROLL UP after stop2 selection ── */
+        /* ── HIGHLIGHT REMOVE + AUTO-SCROLL: commercial shows Shop field
+           (unchanged), residential now scrolls to the next logical block
+           (Last Receiver Details) instead of the removed house/street
+           fields. ── */
         s2.classList.remove('field-highlight');
         activeSelectionMode = null;
         _activeField = null;
         recalcMultiStopFare();
         setTimeout(function() {
-          var stopWrap = document.getElementById('stop2-area-wrap');
-          if (stopWrap) {
-            var navH = window.innerWidth <= 640 ? 64 : 82;
-            var top = stopWrap.getBoundingClientRect().top + window.pageYOffset - navH - 16;
-            window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+          if (COMMERCIAL_ROAD_NAMES.includes(subName)) {
+            _scrollToAndHighlightInput(document.getElementById('stop2_shop'));
+          } else {
+            _scrollToAndHighlight(_getNextAreaTarget('stop2Area'));
           }
         }, 150);
       }
@@ -6007,13 +6430,36 @@ function updateFieldsForSection(sectionKey, selectedName) {
 }
 
     /* ── 3. Collapse all open accordion cards ── */
-    document.querySelectorAll('.acc-card').forEach(function (c) { c.classList.remove('open'); });
+    document.querySelectorAll('.acc-card').forEach(function (c) {
+      c.classList.remove('open');
+    });
+
+    /* Determine the feedback label for the field that was just completed */
+    var _feedbackLabel =
+      completedField === 'pickup'      ? 'PICK UP SELECTED'   :
+      completedField === 'destination' ? 'DROP OFF SELECTED'  :
+      completedField === 'stop1Area'   ? 'STOP 1 SELECTED'    :
+      completedField === 'stop2Area'   ? 'STOP 2 SELECTED'    : '';
+
+    /* Show the selection feedback inline in the main form — directly beneath
+       this field's textarea and right above its House/Flat # row — instead
+       of floating it over the accordion card. */
+    if (_feedbackLabel) {
+      _showSelectionFeedback(completedField, _feedbackLabel);
+    }
 
     /* ── 4. Update state + display — NO SCROLLING ── */
+    /* FIX: #pickupLocation / #destinationLocation don't exist in the live DOM
+       (the actual fields are #senderAddress / #receiverAddress). Reading only
+       from the missing ids meant pickVal/destVal were ALWAYS '', so the
+       "both set" branch below — which contains the drop-off auto-scroll —
+       could never be reached. This is the real root cause of the frozen
+       drop-off scroll. Same priority-fallback pattern used elsewhere in this
+       file (see pickupText/dropoffText near the validation code). */
     var _pvEl2  = document.getElementById('pickupLocation');
-    var pickVal = _pvEl2 ? _pvEl2.value : '';
+    var pickVal = (_pvEl2 && _pvEl2.value) ? _pvEl2.value : ((document.getElementById('senderAddress') || {}).value || '');
     var _dlEl   = document.getElementById('destinationLocation');
-    var destVal = _dlEl ? _dlEl.value : '';
+    var destVal = (_dlEl && _dlEl.value) ? _dlEl.value : ((document.getElementById('receiverAddress') || {}).value || '');
 if (completedField === 'stop1Area' || completedField === 'stop2Area') {
   _updateSelectionDisplay();
   return;
@@ -6049,23 +6495,22 @@ if (completedField === 'stop1Area' || completedField === 'stop2Area') {
       /* ── 5b. Re-run display to apply dest-active highlight on destination box ── */
       _updateSelectionDisplay();
 
-      /* ── AUTO-SCROLL: after pickup set, scroll to the dropoff textarea and highlight it ── */
-      (function() {
-        var dropoffGroup = document.getElementById('receiverAddress');
-        if (!dropoffGroup) return;
-        /* Add pulse highlight so user knows it's the next step */
-        dropoffGroup.classList.add('dropoff-highlight');
-        /* Also highlight the label */
-        var dropoffLabel = dropoffGroup.closest('.form-group') && dropoffGroup.closest('.form-group').querySelector('label span:first-child');
-        if (dropoffLabel) dropoffLabel.classList.add('dropoff-highlight-label');
-        /* Smooth scroll to the dropoff box */
-        setTimeout(function() {
-          var navH = window.innerWidth <= 640 ? 64 : 82;
-          var el = dropoffGroup.closest('.form-group') || dropoffGroup;
-          var top = el.getBoundingClientRect().top + window.pageYOffset - navH - 16;
-          window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-        }, 120);
-      })();
+      /* ── AUTO-SCROLL: pickup set → commercial shows Shop field (unchanged),
+         residential now scrolls to the next logical section instead of the
+         removed house/street fields. ── */
+      /* Capture state NOW synchronously before any async code runs */
+      var _scrollTargetIsPickup = (completedField === 'pickup');
+      var _pickupIsCommercial   = COMMERCIAL_ROAD_NAMES.includes(subName);
+      setTimeout(function() {
+        /* Double-check: only fire if this call was genuinely for pickup */
+        if (!_scrollTargetIsPickup) return;
+        if (_locationUIState !== 'pickup_done') return;
+        if (_pickupIsCommercial) {
+          _scrollToAndHighlightInput(document.getElementById('pickup_shop'));
+        } else {
+          _scrollToAndHighlight(_getNextAreaTarget('pickup'));
+        }
+      }, 350);
 
 
     } else if (pickVal && destVal) {
@@ -6085,7 +6530,16 @@ if (completedField === 'stop1Area' || completedField === 'stop2Area') {
       /* ── 5. Update display for both_done state ── */
       _updateSelectionDisplay();
 
-      /* ── AUTO-SCROLL + GREEN SUCCESS: scroll to Drop Off box and flash it green ── */
+      /* ── AUTO-SCROLL + GREEN SUCCESS: scroll to drop_house and flash dropoff green ──
+         FIX (frozen-scroll bug): the old code fired TWO competing smooth-scroll
+         commands — a scrollIntoView() at 50ms AND a second window.scrollTo() at
+         480ms recalculating a different target — while the first scroll was
+         still mid-animation. Two simultaneous smooth scrolls fighting over the
+         target is what caused the screen to "freeze" instead of scrolling.
+         Fix: exactly ONE scroll call, same pattern as the working pickup flow
+         (capture state synchronously, single window.scrollTo to the house
+         input, then focus + highlight). Cosmetic glow classes are kept but no
+         longer trigger their own scroll. */
       (function() {
         /* 1. Remove the orange pending pulse highlight from the dropoff textarea */
         var dropoffTA = document.getElementById('receiverAddress');
@@ -6105,50 +6559,51 @@ if (completedField === 'stop1Area' || completedField === 'stop2Area') {
           }, 3200);
         }
 
-        /* 3. ROBUST auto-scroll:
-              - 50ms delay lets the browser finish all layout / accordion animations first
-                so getBoundingClientRect is accurate and scrollIntoView fires correctly.
-              - scrollIntoView({ behavior:'smooth', block:'center' }) centres the
-                Selected Drop Off Area display box perfectly in viewport.
-              - scroll-success-glow CSS class fires immediately after scroll to confirm
-                selection with a solid green border + soft glowing backdrop shadow for 2 seconds.
-        */
+        /* 3. Layered glow classes (purely cosmetic — no scrolling here) */
         var dropoffSection = document.getElementById('dropoff-display-section');
         if (dropoffSection) {
-          /* === GUARANTEED 50ms layout-catch-up before scroll fires === */
-          setTimeout(function() {
-            dropoffSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          dropoffSection.classList.add('scroll-success-glow');
+          setTimeout(function() { dropoffSection.classList.remove('scroll-success-glow'); }, 2500);
 
-            /* Apply .scroll-success-glow to the target box: green border + glow for 2.5s */
-            dropoffSection.classList.add('scroll-success-glow');
-            setTimeout(function() {
-              dropoffSection.classList.remove('scroll-success-glow');
-            }, 2500);
-          }, 50);
-
-          /* Secondary container glow for layered visual feedback */
           setTimeout(function() {
             dropoffSection.classList.add('dropoff-container-glow');
-            setTimeout(function() {
-              dropoffSection.classList.remove('dropoff-container-glow');
-            }, 2500);
+            setTimeout(function() { dropoffSection.classList.remove('dropoff-container-glow'); }, 2500);
           }, 300);
-
-          /* Also glow the receiverAddress textarea for layered feedback */
-          setTimeout(function() {
-            var ta = document.getElementById('receiverAddress');
-            if (!ta) return;
-            ta.classList.add('scroll-success-glow');
-            setTimeout(function() {
-              ta.classList.remove('scroll-success-glow');
-            }, 2000);
-          }, 50);
         }
+
+        /* ── AUTO-SCROLL: destination set → commercial shows Shop field
+           (unchanged), residential now scrolls to the next logical action
+           (Book Now / submit button) instead of the removed house/street
+           fields. ── */
+        /* Capture state NOW synchronously before any async code runs */
+        var _scrollTargetIsDropoff = (completedField === 'destination');
+        var _dropoffIsCommercial   = COMMERCIAL_ROAD_NAMES.includes(subName);
+        setTimeout(function() {
+          /* Double-check: only fire if this call was genuinely for dropoff */
+          if (!_scrollTargetIsDropoff) return;
+          if (_locationUIState !== 'both_done') return;
+          if (_dropoffIsCommercial) {
+            _scrollToAndHighlightInput(document.getElementById('drop_shop'));
+          } else {
+            _scrollToAndHighlight(_getNextAreaTarget('destination'));
+          }
+        }, 350);
       })();
 
     } else {
-      /* no-op — fallback safety update */
+      /* Shopping + Delivery: Pickup is hidden, so selecting the Delivery
+         Address here never satisfies the pickVal && destVal branch above.
+         Scroll back up to the top of the form so the customer can see the
+         selection was registered and continue filling in the fields above. */
       _updateSelectionDisplay();
+      if (serviceType === 'shopping' && completedField === 'destination') {
+        setTimeout(function() {
+          var dropoffSectionScroll = document.getElementById('dropoff-display-section');
+          if (dropoffSectionScroll) {
+            dropoffSectionScroll.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 150);
+      }
     }
   }
 
@@ -6303,6 +6758,7 @@ if (completedField === 'stop1Area' || completedField === 'stop2Area') {
     _activeField        = 'pickup';
     updateFare();
     buildAccordion();
+    _reorderCommercialCard(serviceType !== 'shopping');   // sync card order with current service type
     _applyLocationVisibility();   // ensure dest is hidden on page load
     _updateSelectionDisplay();    // initialise display boxes + banner
   });
@@ -6313,6 +6769,161 @@ if (completedField === 'stop1Area' || completedField === 'stop2Area') {
    * Sender: when checkbox is ticked, copy senderPhone → senderWhatsApp.
    * When unticked, clear senderWhatsApp so the user can enter a different number.
    */
+  /**
+   * Sender: when "Same as WhatsApp number" checkbox is ticked, hide the
+   * Contact Number field (customer will share their WhatsApp number instead,
+   * later via WhatsApp). When unticked, show it again.
+   */
+  /* ── SHOP CHOICE BLOCKS (dynamic, one per active shop) ── */
+
+  // Preserve entered values across re-renders (e.g. when shop count changes)
+  function _captureShopChoiceState() {
+    const state = {};
+    document.querySelectorAll('[id^="shopChoiceAny"], [id^="shopChoiceSpecified"], [id^="specifiedShopNameInput"]').forEach(function (el) {
+      if (el.type === 'checkbox') state[el.id] = el.checked;
+      else state[el.id] = el.value;
+    });
+    return state;
+  }
+
+  function renderShopChoiceBlocks() {
+    const container = document.getElementById('shopChoiceBlocksContainer');
+    if (!container) return;
+    const prevState = _captureShopChoiceState();
+    const n = (typeof numberOfShops !== 'undefined' && numberOfShops > 0) ? numberOfShops : 1;
+
+    let html = '';
+    for (let i = 1; i <= n; i++) {
+      html += `
+        <div class="shop-choice-block" style="margin-bottom:16px;">
+          <div style="font-size:.84rem;font-weight:600;margin-bottom:8px;">🏬 Shop ${i} Choice</div>
+
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid #FFE082;border-radius:10px;cursor:pointer;margin-bottom:8px;overflow:hidden;">
+            <input type="checkbox" id="shopChoiceAny${i}"
+                   onchange="handleShopChoiceAny(this, ${i})" style="width:17px;height:17px;accent-color:#7a5200;flex-shrink:0;">
+            <span style="font-size:13px;word-wrap:break-word;overflow-wrap:break-word;white-space:normal;min-width:0;">Any Shop/Outlet/Bakery/Restaurant</span>
+          </label>
+
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid #FFE082;border-radius:10px;cursor:pointer;overflow:hidden;">
+            <input type="checkbox" id="shopChoiceSpecified${i}"
+                   onchange="handleShopChoiceSpecified(this, ${i})" style="width:17px;height:17px;accent-color:#7a5200;flex-shrink:0;">
+            <span style="font-size:13px;word-wrap:break-word;overflow-wrap:break-word;white-space:normal;min-width:0;">My Specified Shop/Outlet/Bakery/Restaurant</span>
+          </label>
+
+          <div id="specifiedShopNameWrap${i}" style="display:none;margin-top:10px;">
+            <label for="specifiedShopNameInput${i}" style="display:block;font-size:.84rem;font-weight:600;margin-bottom:7px;">
+              Enter name / Naam batayein jahan se saman lena hai
+            </label>
+            <input type="text" id="specifiedShopNameInput${i}" placeholder="Enter name / Naam batayein jahan se saman lena hai"
+                   autocomplete="off" maxlength="100"
+                   style="width:100%;padding:12px 14px;border:1.5px solid #FFE082;border-radius:10px;font-family:inherit;font-size:.9rem;background:#FFFDE7;outline:none;">
+          </div>
+
+          <div id="shopShoppingListWrap${i}" style="display:none;margin-top:10px;">
+            <label for="shopShoppingListInput${i}" style="display:block;font-size:.84rem;font-weight:600;margin-bottom:7px;">
+              🛒 Shopping List (Required item aur quantity likhein)
+            </label>
+            <textarea
+              id="shopShoppingListInput${i}"
+              rows="4"
+              placeholder="e.g., 2 KG Gosht, Panadol Tablet"
+              style="width:100%;padding:12px 14px;border:1.5px solid #FFE082;border-radius:10px;font-family:inherit;font-size:.9rem;line-height:1.6;background:#FFFDE7;outline:none;resize:vertical;transition:border-color .2s,box-shadow .2s,background-color .2s;"
+              onfocus="this.style.boxShadow='0 0 0 3px rgba(249,168,37,.15)'"
+              onblur="this.style.boxShadow='none';"
+            ></textarea>
+          </div>
+        </div>`;
+    }
+    container.innerHTML = html;
+
+    // Restore previously entered values for shops that still exist
+    Object.keys(prevState).forEach(function (id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (el.type === 'checkbox') el.checked = prevState[id];
+      else el.value = prevState[id];
+    });
+    // Re-sync the "specified name" input + shopping list visibility after restoring state
+    for (let i = 1; i <= n; i++) {
+      const anyChk   = document.getElementById('shopChoiceAny' + i);
+      const specChk  = document.getElementById('shopChoiceSpecified' + i);
+      const specWrap = document.getElementById('specifiedShopNameWrap' + i);
+      const listWrap = document.getElementById('shopShoppingListWrap' + i);
+      if (specChk && specWrap) specWrap.style.display = specChk.checked ? 'block' : 'none';
+      if (listWrap) listWrap.style.display = ((anyChk && anyChk.checked) || (specChk && specChk.checked)) ? 'block' : 'none';
+    }
+  }
+
+  function handleShopChoiceAny(checkbox, i) {
+    const specChk  = document.getElementById('shopChoiceSpecified' + i);
+    const specWrap = document.getElementById('specifiedShopNameWrap' + i);
+    const specInput = document.getElementById('specifiedShopNameInput' + i);
+    const listWrap = document.getElementById('shopShoppingListWrap' + i);
+    if (checkbox.checked) {
+      if (specChk) specChk.checked = false;
+      if (specWrap) specWrap.style.display = 'none';
+      if (specInput) specInput.value = '';
+      if (listWrap) listWrap.style.display = 'block';
+    } else {
+      if (listWrap) listWrap.style.display = 'none';
+    }
+  }
+
+  function handleShopChoiceSpecified(checkbox, i) {
+    const anyChk   = document.getElementById('shopChoiceAny' + i);
+    const specWrap = document.getElementById('specifiedShopNameWrap' + i);
+    const listWrap = document.getElementById('shopShoppingListWrap' + i);
+    if (checkbox.checked) {
+      if (anyChk) anyChk.checked = false;
+      if (specWrap) specWrap.style.display = 'block';
+      if (listWrap) listWrap.style.display = 'block';
+    } else {
+      if (specWrap) specWrap.style.display = 'none';
+      if (listWrap) listWrap.style.display = 'none';
+    }
+  }
+
+  /* Scans every active dynamic shop block (1..numberOfShops) and compiles
+     each shop's selection line directly followed by that shop's own
+     Shopping List items, read independently per shop. */
+  function collectShopChoiceLines() {
+    const n = (typeof numberOfShops !== 'undefined' && numberOfShops > 0) ? numberOfShops : 1;
+    const blocks = [];
+    for (let i = 1; i <= n; i++) {
+      const anyChk    = document.getElementById('shopChoiceAny' + i);
+      const specChk   = document.getElementById('shopChoiceSpecified' + i);
+      const specInput = document.getElementById('specifiedShopNameInput' + i);
+      const listInput = document.getElementById('shopShoppingListInput' + i);
+      const items     = listInput ? listInput.value.trim() : '';
+
+      if (specChk && specChk.checked && specInput && specInput.value.trim()) {
+        const lines = [`Shop ${i} Choice: My Specified Shop/Outlet/Bakery/Restaurant`];
+        if (items) lines.push(`Items: ${items}`);
+        blocks.push(lines.join('\n'));
+      } else if (anyChk && anyChk.checked) {
+        const lines = [`Shop ${i} Choice: Any Shop/Outlet/Bakery/Restaurant`];
+        if (items) lines.push(`Items: ${items}`);
+        blocks.push(lines.join('\n'));
+      }
+    }
+    return blocks.join('\n\n');
+  }
+
+  function handleSenderContactSameWa(checkbox) {
+    var phoneField = document.getElementById('senderPhone');
+    var errField   = document.getElementById('err-senderPhone');
+    if (!phoneField) return;
+
+    if (checkbox.checked) {
+      phoneField.style.display = 'none';
+      phoneField.required = false;
+      if (errField) errField.style.display = 'none';
+    } else {
+      phoneField.style.display = '';
+      phoneField.focus();
+    }
+  }
+
   function handleSenderWaSame(checkbox) {
     var waField    = document.getElementById('senderWhatsApp');
     var phoneField = document.getElementById('senderPhone');
@@ -6366,6 +6977,89 @@ if (completedField === 'stop1Area' || completedField === 'stop2Area') {
   }
   /* ── MULTI-STOP HANDLERS (Max 2 Extra Stops) ── */
 var _stopCount = 0; // 0 = no stops, 1 = stop1 visible, 2 = both visible
+
+/* ══════════════════════════════════════════════════════════════
+   ONLINE PAYMENT METHOD — MANDATORY-WHEN-TRIGGERED LOGIC
+   Trigger A: declared item value > Rs. 500
+   Trigger B: any multi-stop (Stop 1 / Stop 2) has been added
+   When either is true, an online payment method (JazzCash /
+   EasyPaisa / SadaPay / NayaPay) MUST be selected before the
+   booking can be confirmed via WhatsApp. Below that threshold,
+   selecting a payment method stays optional (Cash on Delivery
+   remains allowed).
+══════════════════════════════════════════════════════════════ */
+var selectedPaymentMethod = null; // null = none selected yet
+
+function isOnlinePaymentMandatory() {
+  /* Normal C2C Delivery must NEVER trigger this note — not even when
+     multi-stops are added. Multi-stop already has its own, separate
+     advance-payment note (#advancePaymentNote) with its own wording.
+     This note is exclusively for Shopping + Delivery orders whose
+     declared item value exceeds Rs. 500. */
+  var serviceTypeChecked = document.querySelector('input[name="serviceType"]:checked');
+  var isNormalC2C = serviceTypeChecked && serviceTypeChecked.value === 'normal';
+  if (isNormalC2C) return false;
+
+  var declaredInput = document.getElementById('declaredItemValue');
+  var declaredValue = declaredInput ? (parseFloat(declaredInput.value) || 0) : 0;
+  return declaredValue > 500;
+}
+
+/* Builds the exact, accurate reason text for why an online payment
+   method is mandatory — never mixing in an unrelated cause.
+   Case A: value limit exceeded only  → mentions ONLY the value limit.
+   Case B: multi-stops only           → mentions ONLY the multi-stop reason.
+   Both true                          → mentions both, since both genuinely apply. */
+function getPaymentMandatoryReasonText() {
+  return '*Important Note:* Aapko abhi advance payment nahi karni hai. Jaise hi hamara rider aapki batayi gayi shop/outlet par pahunchega, dukandar se bill calculate karwa kar aapko exact final amount aur online payment details WhatsApp par bhej di jayengi. Aap us waqt live payment confirm kar sakte hain taaki rider saman pick kar sake.';
+}
+
+/* Shows/hides the persistent warning banner beneath the payment
+   methods section based on the current mandatory state + selection.
+   Safe to call anytime (on value change, stop add/remove, submit). */
+function updatePaymentMandatoryUI() {
+  var section = document.querySelector('.payment-methods-section');
+  var warning = document.getElementById('paymentMethodWarning');
+  var mandatory = isOnlinePaymentMandatory();
+
+  if (warning) {
+    warning.classList.toggle('show', mandatory && !selectedPaymentMethod);
+    if (mandatory) warning.textContent = getPaymentMandatoryReasonText();
+  }
+  if (section) {
+    section.classList.toggle('payment-mandatory', mandatory);
+    if (selectedPaymentMethod) section.classList.remove('field-invalid');
+  }
+  return mandatory;
+}
+
+/* Selecting a payment badge ONLY highlights/selects it — it never
+   triggers an immediate WhatsApp redirect. The chosen method is
+   appended to the booking WhatsApp message only after the customer
+   presses the final "Confirm Booking Via WhatsApp" button and
+   validation passes. */
+function selectPaymentMethod(methodName, btnEl) {
+  selectedPaymentMethod = methodName;
+
+  document.querySelectorAll('.payment-badge').forEach(function (b) {
+    b.classList.remove('selected');
+    b.setAttribute('aria-pressed', 'false');
+  });
+
+  var target = btnEl || document.querySelector('.payment-badge[data-payment-method="' + methodName + '"]');
+  if (target) {
+    target.classList.add('selected');
+    target.setAttribute('aria-pressed', 'true');
+  }
+
+  updatePaymentMandatoryUI();
+}
+
+/* Kept for backward compatibility with any old call sites — now just
+   delegates to the non-redirecting selection handler above. */
+function openPaymentWhatsApp(methodName, btnEl) {
+  selectPaymentMethod(methodName, btnEl);
+}
 function _patchSingleStopTextarea(id) {
   var el = document.getElementById(id);
   if (!el) return;
@@ -6443,6 +7137,9 @@ function handleAddStop() {
     btn.style.cursor     = 'not-allowed';
     btn.onclick          = null;
   }
+
+  /* Adding any stop makes an online payment method mandatory */
+  if (typeof updatePaymentMandatoryUI === 'function') updatePaymentMandatoryUI();
 }
 
 function handleRemoveStop(stopNum) {
@@ -6463,6 +7160,7 @@ function handleRemoveStop(stopNum) {
     });
     var chk2 = document.getElementById('stop2WaSameCheck');
     if (chk2) { chk2.checked = false; handleStopWaSame(2, chk2); }
+    _clearSelectionFeedback('stop2Area');
     _stopCount           = 1;
     btn.textContent      = '➕ Add a Stop';
     btn.style.background = '#33ccff';
@@ -6481,10 +7179,11 @@ function handleRemoveStop(stopNum) {
       // Stop 2 ko Stop 1 ki jagah shift karo
       if (i1 && i2) i1.value = i2.value;
       if (a1 && a2) a1.value = a2.value;
-      i2.value = '';
-      a2.value = '';
+      if (i2) i2.value = '';
+      if (a2) a2.value = '';
       stop2.style.display     = 'none';
       stop2Area.style.display = 'none';
+      _clearSelectionFeedback('stop2Area');
       _stopCount           = 1;
       btn.textContent      = '➕ Add a Stop';
       btn.style.background = '#33ccff';
@@ -6497,6 +7196,7 @@ function handleRemoveStop(stopNum) {
       if (a1) a1.value = '';
       var s1h = document.getElementById('stop1_house'); if (s1h) s1h.value = '';
       var s1s = document.getElementById('stop1_street'); if (s1s) s1s.value = '';
+      _clearSelectionFeedback('stop1Area');
       _stopCount           = 0;
       btn.textContent      = '➕ Add a Stop';
       btn.style.background = '#33ccff';
@@ -6511,6 +7211,9 @@ function handleRemoveStop(stopNum) {
 
   // Stop delete hone ke baad fare recalculate karo
   recalcMultiStopFare();
+
+  /* Removing the last stop may make the online payment method optional again */
+  if (typeof updatePaymentMandatoryUI === 'function') updatePaymentMandatoryUI();
 }
 
 
@@ -6555,10 +7258,7 @@ function handleRemoveStop(stopNum) {
     fields.forEach(([f, e]) => clearError(f, e));
     // insurance optional - no error state
     document.getElementById('err-insurance').classList.remove('show');
-    const safetyWrap = document.getElementById('safetyConfirmWrap');
-    const waitingWrap = document.getElementById('waitingPolicyWrap');
-    if (safetyWrap) safetyWrap.classList.remove('error');
-    if (waitingWrap) waitingWrap.classList.remove('error');
+    document.getElementById('agreeAllWrap')?.classList.remove('error');
     document.getElementById('insuranceWrap')?.classList.remove('error');
     document.getElementById('err-parcelCat').classList.remove('show');
     document.getElementById('err-parcelSize').classList.remove('show');
@@ -6597,23 +7297,11 @@ function handleRemoveStop(stopNum) {
     window.open(finalUrl, '_blank', 'noopener,noreferrer');
   }
 
-  /* ── SECURE PAYMENT METHOD WHATSAPP REDIRECT ──
-     No account numbers are shown on screen.
-     Each payment method opens WhatsApp with a pre-filled message
-     asking the team to share their account details securely.
-  ── */
-  function openPaymentWhatsApp(methodName) {
-    const PAYMENT_WA_NUMBER = '923266959295';
-    const messages = {
-      'JazzCash':  'Hi PohnchaDo! I want to pay via JazzCash. Kindly send me your account number.',
-      'EasyPaisa': 'Hi PohnchaDo! I want to pay via EasyPaisa. Kindly send me your account number.',
-      'SadaPay':   'Hi PohnchaDo! I want to pay via SadaPay. Kindly send me your account number.',
-      'NayaPay':   'Hi PohnchaDo! I want to pay via NayaPay. Kindly send me your account number.'
-    };
-    const msg = messages[methodName] || ('Hi PohnchaDo! I want to pay via ' + methodName + '. Kindly send me your account details.');
-    const url = 'https://wa.me/' + PAYMENT_WA_NUMBER + '?text=' + encodeURIComponent(msg);
-    window.open(url, '_blank', 'noopener,noreferrer');
-  }
+  /* NOTE: payment badge clicks are now handled by selectPaymentMethod()
+     (defined earlier alongside isOnlinePaymentMandatory / _stopCount).
+     They only select/highlight a method — they never redirect to
+     WhatsApp on their own. The old openPaymentWhatsApp(name) call is
+     kept working via the compatibility shim above. */
 
   /* ════════════════════════════════════════════════════════
      BUILD WHATSAPP MESSAGE
@@ -6651,10 +7339,14 @@ function handleRemoveStop(stopNum) {
       pickupShopName,                 // optional shop name at pickup
       deliverToShopName,              // optional shop name at drop-off
       stop1ShopName,                  // optional shop name at Stop 1
-      stop2ShopName                   // optional shop name at Stop 2
+      stop2ShopName,                  // optional shop name at Stop 2
+      paymentMethod                   // optional selected online payment method (e.g. "EasyPaisa")
     } = params;
 
-    const distLine      = distanceKm !== null ? `${distanceKm} km` : 'N/A';
+    const paymentMethodLine = paymentMethod
+      ? `\n• Payment Method: ${paymentMethod}`
+      : '\n• Payment Method: Cash on Delivery';
+
     const boxSizeLine   = (parcelSize === 'Large' && boxHeight) ? `\n• Box Size: ${boxHeight}` : '';
     const senderPin     = senderMapLink   ? senderMapLink   : 'Not Provided';
     const receiverPin   = receiverMapLink ? receiverMapLink : 'Not Provided';
@@ -6708,6 +7400,7 @@ function handleRemoveStop(stopNum) {
     const sWADialable    = toInternationalDialable(senderWhatsApp || senderPhone);
     const senderDialDisplay = toLocalDashed(sPhoneDialable);
     const senderWaLink      = toWaLink(sWADialable);
+    const senderWaLine      = (senderWhatsApp || senderPhone) ? `• *💬 WhatsApp:* ${senderWaLink}` : '';
 
     // Receiver
     const rPhoneDialable = toInternationalDialable(receiverPhone);
@@ -6727,13 +7420,41 @@ function handleRemoveStop(stopNum) {
     const stop2DialDisplay = toIntlPlus92(s2PhoneDialable);
     const stop2WaLink      = toWaLink(s2WADialable);
 
+    // Shopping mode: if the customer chose "Any Shop/Outlet/Bakery/Restaurant"
+    // for any active shop, the Pickup Details Area line has no fixed location —
+    // force it to read "any nearby" instead of the blank/unset pickup field.
+    const isAnyShopPickup = (function() {
+      if (serviceType !== 'shopping') return false;
+      const n = (typeof numberOfShops !== 'undefined' && numberOfShops > 0) ? numberOfShops : 1;
+      for (let i = 1; i <= n; i++) {
+        const anyChk = document.getElementById('shopChoiceAny' + i);
+        if (anyChk && anyChk.checked) return true;
+      }
+      return false;
+    })();
+
+    // Shopping mode: if the customer specified their own shop name, that name
+    // is the actual pickup Area — map it into Pickup Details instead of
+    // leaving it attached to the Shop Choice line above.
+    const specifiedShopPickupName = (function() {
+      if (serviceType !== 'shopping') return '';
+      const n = (typeof numberOfShops !== 'undefined' && numberOfShops > 0) ? numberOfShops : 1;
+      for (let i = 1; i <= n; i++) {
+        const specChk   = document.getElementById('shopChoiceSpecified' + i);
+        const specInput = document.getElementById('specifiedShopNameInput' + i);
+        if (specChk && specChk.checked && specInput && specInput.value.trim()) {
+          return specInput.value.trim();
+        }
+      }
+      return '';
+    })();
+
  const msg =
 `*Order ID:* ${orderId} | *Date:* ${orderDate}
 
-👤 *SENDER INFO:*
+👤 *${serviceType === 'shopping' ? 'RECEIVER INFO' : 'SENDER INFO'}:*
 • Name: ${senderName}
-• *📞 Direct Call (Long Press to Copy & Dial):* ${senderDialDisplay}
-• *💬 WhatsApp:* ${senderWaLink}
+${senderPhone ? `• *📞 Contact Number:* ${senderDialDisplay}\n` : ''}${senderWaLine}
 ${stop1Loc ? `
 👥 *RECEIVER 1 INFO / STOP 1:*
 • Name: ${stop1ReceiverName || 'Not Provided'}
@@ -6745,40 +7466,35 @@ ${stop2Loc ? `
 • *📞 Direct Call (Long Press to Copy & Dial):* ${stop2ReceiverPhone ? stop2DialDisplay : 'Not Provided'}
 • *💬 WhatsApp:* ${stop2ReceiverPhone ? stop2WaLink : 'Not Provided'}` : ''}
 
+${serviceType !== 'shopping' ? `
 👤 *LAST RECEIVER INFO:*
 • Name: ${receiverName}
 • *📞 Direct Call (Long Press to Copy & Dial):* ${receiverDialDisplay}
 • *💬 WhatsApp:* ${receiverWaLink}
+` : ''}
 
 💰 *BILLING & FARE:*
-• Delivery Type: ${serviceType === 'shopping' ? 'Shopping + Delivery' : 'Normal C2C Delivery'}${serviceType === 'shopping' ? (() => { try { const s = (typeof numberOfShops !== 'undefined' && numberOfShops > 0) ? Number(numberOfShops) : 1; const extraCharge = s > 1 ? (s - 1) * 80 : 0; return `\n• No. of Shops: ${s} (Extra Shop Charges: Rs. ${extraCharge})`; } catch(e) { return ''; } })() : ''}
+• Delivery Type: ${serviceType === 'shopping' ? 'Shopping + Delivery' : 'Normal C2C Delivery'}${serviceType === 'shopping' ? (() => { try { const s = (typeof numberOfShops !== 'undefined' && numberOfShops > 0) ? Number(numberOfShops) : 1; const extraCharge = s > 1 ? (s - 1) * 80 : 0; return `\n• No. of Shops: ${s} (Extra Shop Charges: Rs. ${extraCharge})`; } catch(e) { return ''; } })() : ''}${paymentMethodLine}
 
 📍 *ROUTE INFO:*
 • Pick Up: ${pickupLoc}${stop1Loc ? `\n• Stop 1: ${stop1Loc}` : ''}${stop2Loc ? `\n• Stop 2: ${stop2Loc}` : ''}
+
 • Drop Off: ${destLoc}
-• Est. Distance: ${distLine}
 
-💵 *FARE BREAKDOWN:*
-• Est. Delivery Fare: Rs. ${serviceType === 'shopping'
-  ? (distanceKm > 2 ? `200 + Rs. ${Math.round((distanceKm - 2) * 30)} (${(distanceKm - 2).toFixed(1)} km Extra)\n• Total Ride Fare: Rs. ${200 + Math.round((distanceKm - 2) * 30)}` : `200`)
-  : (distanceKm > 2 ? `${deliveryFare - Math.round((distanceKm - 2) * 30)} + Rs. ${Math.round((distanceKm - 2) * 30)} (${(distanceKm - 2).toFixed(1)} km Extra)\n• Total Ride Fare: Rs. ${deliveryFare}` : `${deliveryFare}`)}
-
-📊 *FINAL SUMMARY:*
-${(parcelWeight === '10kg-15kg' || parcelWeight === '10kg-20kg') ? '• Weight Surcharge: Rs. 150\n' : ''}• Courier Value: ${(() => { if (serviceType === 'shopping') { return (courierValue && courierValue > 0) ? `Rs. ${courierValue}` : 'Not Insured (Rs. 0)'; } return document.getElementById('insuranceCheck').checked && courierValue > 0 ? `Rs. ${courierValue} (1% Ins: Rs. ${insuranceFee})` : 'Not Insured (Rs. 0)'; })()}
-• Total Ride Fare: Rs. ${deliveryFare}${shopCharges > 0 ? `\n• Extra Shop Charges: Rs. ${shopCharges}` : ''}
-• Total Payable Bill (Est): Rs. ${totalPayableBill}
+📊 *Estimated Order Summary:*
+${(parcelWeight === '10kg-15kg' || parcelWeight === '10kg-20kg') ? '• Weight Surcharge: Rs. 150\n' : ''}• ${serviceType === 'shopping' ? 'Shopping Amount' : 'Courier Value'}: ${(() => { if (serviceType === 'shopping') { return (courierValue && courierValue > 0) ? `Rs. ${courierValue}` : 'Not Insured (Rs. 0)'; } if (!courierValue || courierValue <= 0) return 'Rs. 0'; return document.getElementById('insuranceCheck').checked ? `Rs. ${courierValue} (1% Ins: Rs. ${insuranceFee})` : `Rs. ${courierValue} (Not Insured)`; })()}
+• Base Fair: Rs. ${serviceType === 'shopping' ? '200' : '100'} (Covers 2 km only)${shopCharges > 0 ? `\n• Extra Shop Charges: Rs. ${shopCharges}` : ''}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 📦 *PARCEL DETAILS:*
-${serviceType !== 'shopping' ? `• Category: ${catLine}` : ''}${serviceType === 'shopping' && params.shoppingList ? `\n🛒 *Shopping List:*\n${params.shoppingList}` : ''}
+${serviceType !== 'shopping' ? `• Category: ${catLine}` : ''}${serviceType === 'shopping' ? `\n🛒 *Shopping List:*\n${params.shopChoiceLines || ''}` : ''}
 ${serviceType !== 'shopping' ? `• Weight/Size: ${parcelWeight} | ${parcelSize}${boxSizeLine}` : ''}
 • Order type: ${serviceType === 'shopping' ? 'Shopping + Delivery' : 'Normal C2C Delivery'}${serviceType === 'shopping' ? (() => { try { const s = (typeof numberOfShops !== 'undefined' && numberOfShops > 0) ? Number(numberOfShops) : 1; return `\n• No. of Shops: ${s}`; } catch(e) { return ''; } })() : ''}
 ------------------------
 📍 *PICKUP DETAILS:*
-• Area: ${pickupLoc}${pickupHouseLine}${pickupStreetLine}
+• Area: ${isAnyShopPickup ? 'any nearby' : (specifiedShopPickupName || pickupLoc)}${pickupHouseLine}${pickupStreetLine}
 ${pickupShopName ? `• Shop/Restaurant/Outlet: ${pickupShopName}` : ''}
-• Map Pin: ${senderPin}
-${stop1Loc ? `
+${senderMapLink ? `• Map Pin: ${senderPin}\n` : ''}${stop1Loc ? `
 🛑 *STOP 1 DETAILS:*
 • Area: ${stop1Loc}
 ${stop1ShopName ? `• Shop/Restaurant/Outlet: ${stop1ShopName}` : ''}
@@ -6792,8 +7508,7 @@ ${stop2ShopName ? `• Shop/Restaurant/Outlet: ${stop2ShopName}` : ''}
 ` : ''}📍 *LAST DROP OFF:*
 • Area: ${destLoc}${dropHouseLine}${dropStreetLine}
 ${deliverToShopName ? `• Shop/Restaurant/Outlet: ${deliverToShopName}` : ''}
-• Map Pin: ${receiverPin}
-------------------------
+${receiverMapLink ? `• Map Pin: ${receiverPin}\n` : ''}------------------------
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━`;
     return `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent(msg)}`;
@@ -6808,6 +7523,13 @@ ${deliverToShopName ? `• Shop/Restaurant/Outlet: ${deliverToShopName}` : ''}
     try {
     clearFormErrors();
 
+    // ── AUTO-SCROLL: smoothly bring the "Available Payment Methods" section
+    //    into view as soon as Confirm Booking is pressed. ──
+    const paymentMethodsSection = document.querySelector('.payment-methods-section');
+    if (paymentMethodsSection) {
+      paymentMethodsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     // Service Type Validation (mandatory)
     const serviceTypeChecked = document.querySelector('input[name="serviceType"]:checked');
     if (!serviceTypeChecked) {
@@ -6821,13 +7543,31 @@ ${deliverToShopName ? `• Shop/Restaurant/Outlet: ${deliverToShopName}` : ''}
     }
     /* ══════════════════════════════════════════════════════════════
        DECLARED ITEM VALUE — inline validation (no native alert)
-       Rule 1 : Shopping + Delivery   → ALWAYS mandatory (max Rs. 1,000)
+       Rule 1 : Shopping + Delivery   → ALWAYS mandatory (max Rs. 500)
        Rule 2 : Normal C2C + insurance ticked → mandatory
     ══════════════════════════════════════════════════════════════ */
     if (typeof window.validateDeclaredValue === 'function' && !window.validateDeclaredValue()) {
       return;
     }
     /* ══ END DECLARED VALUE VALIDATION ══ */
+
+    /* ══════════════════════════════════════════════════════════════
+       ONLINE PAYMENT METHOD — MANDATORY WHEN TRIGGERED
+       Freeze submission if either trigger is true and no payment
+       method has been selected yet:
+         A) declared item value > Rs. 500
+         B) one or more multi-stops have been added
+    ══════════════════════════════════════════════════════════════ */
+    if (typeof isOnlinePaymentMandatory === 'function' && isOnlinePaymentMandatory() && !selectedPaymentMethod) {
+      if (typeof updatePaymentMandatoryUI === 'function') updatePaymentMandatoryUI();
+      const paySection = document.querySelector('.payment-methods-section');
+      if (paySection) {
+        paySection.classList.add('field-invalid');
+        paySection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      return;
+    }
+    /* ══ END ONLINE PAYMENT METHOD VALIDATION ══ */
 
 
     // Shopping Policy Checkbox Validation
@@ -6923,10 +7663,7 @@ if (serviceType === 'shopping') {
     const parcelWeight  = document.getElementById('parcelWeight').value;
     const insured       = document.getElementById('insuranceCheck').checked;
     const parcelValue   = parseFloat(document.getElementById('declaredItemValue').value) || 0;
-    const safetyConfirmed = document.getElementById('safetyConfirmCheck').checked;
-const waitingConfirmed = document.getElementById('waitingPolicyCheck').checked;
-const termsAgreeConfirmed = document.getElementById('termsAgreeCheck').checked;
-const termsAgreed = safetyConfirmed && waitingConfirmed && termsAgreeConfirmed;
+    const termsAgreed = document.getElementById('agreeAllCheck').checked;
 
     // Categories
     const catChecked  = [...document.querySelectorAll('input[name="parcelCat"]:checked')].map(c => c.value);
@@ -6934,7 +7671,7 @@ const termsAgreed = safetyConfirmed && waitingConfirmed && termsAgreeConfirmed;
     const othersIsChecked  = document.getElementById('othersCheckbox').checked;
     const othersSpecifyVal = document.getElementById('othersSpecifyInput').value.trim();
     // Shopping list (only for shopping mode)
-    const shoppingListVal  = (document.getElementById('shoppingListInput') || {value:''}).value.trim();
+    const shopChoiceLinesVal = (typeof collectShopChoiceLines === 'function') ? collectShopChoiceLines() : '';
     // Size
     const sizeSelected = document.querySelector('input[name="parcelSize"]:checked');
     // Box height (only relevant for Large)
@@ -6959,18 +7696,20 @@ const termsAgreed = safetyConfirmed && waitingConfirmed && termsAgreeConfirmed;
       _markInvalid(document.getElementById('senderName'));
     }
     // 4. Sender phone
-    if (!senderPhone) {
+    var senderContactSameWa = document.getElementById('senderContactSameWaCheck');
+    var senderContactHidden = senderContactSameWa && senderContactSameWa.checked;
+    if (!senderPhone && !senderContactHidden) {
       showError('senderPhone', 'err-senderPhone');
       _markInvalid(document.getElementById('senderPhone'));
     }
     
-    // 6. Receiver name
-    if (!receiverName) {
+    // 6. Receiver name (skip for shopping mode — Last Receiver Details block is hidden)
+    if (serviceType !== 'shopping' && !receiverName) {
       showError('receiverName', 'err-receiverName');
       _markInvalid(document.getElementById('receiverName'));
     }
-    // 7. Receiver phone
-    if (!receiverPhone) {
+    // 7. Receiver phone (skip for shopping mode — Last Receiver Details block is hidden)
+    if (serviceType !== 'shopping' && !receiverPhone) {
       showError('receiverPhone', 'err-receiverPhone');
       _markInvalid(document.getElementById('receiverPhone'));
     }
@@ -7019,21 +7758,10 @@ const termsAgreed = safetyConfirmed && waitingConfirmed && termsAgreeConfirmed;
     if (!termsAgreed) {
       document.getElementById('err-insurance').classList.add('show');
 
-      const safetyWrap = document.getElementById('safetyConfirmWrap');
-      const waitingWrap = document.getElementById('waitingPolicyWrap');
-      const termsAgreeWrap = document.getElementById('termsAgreeWrap');
+      const agreeAllWrap = document.getElementById('agreeAllWrap');
+      if (agreeAllWrap) agreeAllWrap.classList.add('error');
 
-      if (!safetyConfirmed && safetyWrap) safetyWrap.classList.add('error');
-      if (!waitingConfirmed && waitingWrap) waitingWrap.classList.add('error');
-      if (!termsAgreeConfirmed && termsAgreeWrap) termsAgreeWrap.classList.add('error');
-
-      _markInvalid(
-        !safetyConfirmed
-          ? document.getElementById('safetyConfirmCheck')
-          : !waitingConfirmed
-            ? document.getElementById('waitingPolicyCheck')
-            : document.getElementById('termsAgreeCheck')
-      );
+      _markInvalid(document.getElementById('agreeAllCheck'));
     }
 
     /* ── If any field failed: scroll to & focus ONLY the FIRST invalid field ── */
@@ -7110,7 +7838,8 @@ const totalPayableBill = baseFare + weightExtra + insuranceFee + shopCharges;
       deliverToShopName: deliverToShopName.trim() || null,
       stop1ShopName:    stop1ShopName.trim()    || null,
       stop2ShopName:    stop2ShopName.trim()    || null,
-      shoppingList:     shoppingListVal         || null
+      shopChoiceLines:      shopChoiceLinesVal || null,
+      paymentMethod:    selectedPaymentMethod   || null
     });
 
     /* ── Show success overlay ── */
@@ -7380,7 +8109,7 @@ const totalPayableBill = baseFare + weightExtra + insuranceFee + shopCharges;
   <ul class="legal-policy-list" style="margin-top:8px; display:block !important;">
     <li style="display:flex; align-items:flex-start; width:100%; list-style:none; flex:unset !important;">
       <p style="display:block; margin:0; width:100%;">
-        For Shopping + Delivery (Multi-Shop) tasks up to a strict limit of Rs. 1,000/-, the standard base fare is Rs. 200/-. Please note that NO insurance fee is charged and NO transit insurance is provided for this service. The platform operates strictly as a recommendation directory connecting you with an independent Rider. Any cash advances or additional  payments made to the Rider are purely a private transaction between the Customer and the Rider. The Company does not hold or manage shopping funds and bears ZERO legal or financial liability if a rider absconds, commits fraud, or mismanages direct funds. By placing an order, the Customer explicitly agrees that they handle direct payments at their own risk without insurance, and waives all rights to hold the platform responsible in any consumer court.
+        For Shopping + Delivery (Multi-Shop) tasks up to a strict limit of Rs. 500/-, the standard base fare is Rs. 200/-. Please note that NO insurance fee is charged and NO transit insurance is provided for this service. The platform operates strictly as a recommendation directory connecting you with an independent Rider. Any cash advances or additional  payments made to the Rider are purely a private transaction between the Customer and the Rider. The Company does not hold or manage shopping funds and bears ZERO legal or financial liability if a rider absconds, commits fraud, or mismanages direct funds. By placing an order, the Customer explicitly agrees that they handle direct payments at their own risk without insurance, and waives all rights to hold the platform responsible in any consumer court.
       </p>
     </li>
   </ul>
@@ -7429,6 +8158,16 @@ const totalPayableBill = baseFare + weightExtra + insuranceFee + shopCharges;
   <strong class="section-header" style="font-size:0.9rem;color:var(--text);">⚖️ Package Specifications and Weight Limits</strong>
   <ul class="legal-policy-list" style="margin-top:8px;">
     <li>To ensure the safety of our riders, PohnchaDo.com enforces strict weight limits for motorcycle deliveries. For standard C2C bookings, packages between 10 kg and 20 kg are subject to a flat surcharge of PKR 150. Across all platform services, including Shopping deliveries, the absolute maximum weight limit for any motorcycle shipment is twenty (20) kilograms, and physical dimensions must not exceed 1.5 x 1.5 x 1.5 feet. PohnchaDo.com reserves the right to reject or cancel bookings that exceed these safety thresholds.</li>
+  </ul>
+</div>
+<div style="margin-top:16px;">
+  <strong class="section-header" style="font-size:0.9rem;color:var(--text);">⏰ Delivery Time &amp; Availability Disclaimer</strong>
+  <ul class="legal-policy-list" style="margin-top:8px; display:block !important;">
+    <li style="display:flex; align-items:flex-start; width:100%; list-style:none; flex:unset !important;">
+      <p style="display:block; margin:0; width:100%;">
+        We do not guarantee or promise a fixed delivery timeframe (such as 15 or 30 minutes). Delivery times are estimates only and vary depending on rider availability, operational shifts, traffic, and weather conditions. Especially for prescription or emergency medicines, customers are advised to order well in advance, as delivery delays due to limited operational riders in specific areas like PWD Housing Society will not make the platform liable for any damages or emergencies.
+      </p>
+    </li>
   </ul>
 </div>
 <div style="margin-top:16px;">
@@ -7635,7 +8374,7 @@ const totalPayableBill = baseFare + weightExtra + insuranceFee + shopCharges;
     shoppingDelivery: {
       icon: '🛍️',
       title: 'Shopping + Delivery Service',
-      body: 'PohnchaDo.com ki Shopping + Delivery service ke zariye aap ghar baithe Islamabad Zone V ki kisi bhi shop, restaurant, bakery, ya medical store se kuch bhi mangwa sakte hain. Hamara rider aapki taraf se khud dukan par ja kar saman khareedega (Rider Procurement) aur aapke doorstep tak pohnchayega.\n\nZaroori Shartein:\n• Cash on Delivery (COD) ki hadd maximum Rs. 1,000/- tak mahdood hai.\n• Agar shopping ka bill Rs. 1,000/- se zyada hai, toh customer ko rider ke digital wallet ya bank account mein advance online transfer karna hoga.\n• Rs. 1,000/- se upar ki advance payment customer aur rider ki aapsi private deal mani jayegi, jismein company ki koi legal liability nahi hogi.'
+      body: 'PohnchaDo.com ki Shopping + Delivery service ke zariye aap ghar baithe Islamabad Zone V ki kisi bhi shop, restaurant, bakery, ya medical store se kuch bhi mangwa sakte hain. Hamara rider aapki taraf se khud dukan par ja kar saman khareedega (Rider Procurement) aur aapke doorstep tak pohnchayega.\n\nZaroori Shartein:\n• Cash on Delivery (COD) ki hadd maximum Rs. 500/- tak mahdood hai.\n• Agar shopping ka bill Rs. 500/- se zyada hai, toh customer ko rider ke digital wallet ya bank account mein advance online transfer karna hoga.\n• Rs. 500/- se upar ki advance payment customer aur rider ki aapsi private deal mani jayegi, jismein company ki koi legal liability nahi hogi.'
     },
     multiStopDelivery: {
       icon: '📍',
@@ -7645,12 +8384,12 @@ const totalPayableBill = baseFare + weightExtra + insuranceFee + shopCharges;
     aboutUs: {
       icon: '🤝',
       title: 'About Us',
-      body: 'About PohnchaDo.com: PohnchaDo.com Islamabad Zone V ka sabse smart, transparent aur be-fikr on-demand logistics platform hai. Hum sirf aam parcel courier nahi hain, balki aapke personal lifestyle aur business support partner hain. Hamari services mein teen mukhya options shamil hain: standard Package Delivery, aapki taraf se dukan se khareedari karne wali Shopping + Delivery (COD up to Rs. 1,000), aur online sellers ke liye ek hi ride mein bachat dene wali Multi-Stop Delivery. Hum 100% rider transparency, instant WhatsApp coordination aur safe insurance management ke sath kaam karte hain.'
+      body: 'About PohnchaDo.com: PohnchaDo.com Islamabad Zone V ka sabse smart, transparent aur be-fikr on-demand logistics platform hai. Hum sirf aam parcel courier nahi hain, balki aapke personal lifestyle aur business support partner hain. Hamari services mein teen mukhya options shamil hain: standard Package Delivery, aapki taraf se dukan se khareedari karne wali Shopping + Delivery (COD up to Rs. 500), aur online sellers ke liye ek hi ride mein bachat dene wali Multi-Stop Delivery. Hum 100% rider transparency, instant WhatsApp coordination aur safe insurance management ke sath kaam karte hain.'
     },
     pressModal: {
       icon: '📰',
       title: 'PohnchaDo in the News',
-      body: 'PohnchaDo in the News: Instant person-to-person logistics mein ek naya inqilab! PohnchaDo.com ne Islamabad ke aam shehriyon aur local business owners ke liye shopping aur routing ko bilkul digitalize kar diya hai. Hamari \'Shopping + Delivery\' aur \'Multi-Stop\' services ko market mein bohot shohrat mil rahi hai, jahan cash limits (Max Rs. 1,000 COD) aur advance digital transfers ke zariye fraud-free transactions ko yakeeni banaya gaya hai. Hum baghair kisi hidden charges ya surge pricing (rush hours/rain fare hike) ke transparent standard rates par khidmaat de rahe hain.'
+      body: 'PohnchaDo in the News: Instant person-to-person logistics mein ek naya inqilab! PohnchaDo.com ne Islamabad ke aam shehriyon aur local business owners ke liye shopping aur routing ko bilkul digitalize kar diya hai. Hamari \'Shopping + Delivery\' aur \'Multi-Stop\' services ko market mein bohot shohrat mil rahi hai, jahan cash limits (Max Rs. 500 COD) aur advance digital transfers ke zariye fraud-free transactions ko yakeeni banaya gaya hai. Hum baghair kisi hidden charges ya surge pricing (rush hours/rain fare hike) ke transparent standard rates par khidmaat de rahe hain.'
     },
     comingSoon: {
       icon: '📣',
@@ -7804,6 +8543,11 @@ var rPhoneDisplay = toLocalDashedQ(rPhoneClean);
     }
   }
 </style>
+<div id="mobileStickyBar" class="mobile-sticky-cta" aria-hidden="true" aria-label="Book a delivery">
+  <button class="mobile-sticky-cta-btn" onclick="document.getElementById('booking').scrollIntoView({behavior:'smooth'})">
+    🚀 Book a Delivery
+  </button>
+</div>
 <script>
   (function () {
     var bar  = document.getElementById('mobileStickyBar');
@@ -7869,7 +8613,7 @@ var rPhoneDisplay = toLocalDashedQ(rPhoneClean);
 <script>
 /* ═══════════════════════════════════════════════════════════════════
    DECLARED ITEM VALUE — REUSABLE INLINE VALIDATION (no native alert)
-   Rule 1 : Shopping + Delivery   → ALWAYS mandatory (max Rs. 1,000)
+   Rule 1 : Shopping + Delivery   → ALWAYS mandatory (max Rs. 500)
    Rule 2 : Normal C2C Delivery   → mandatory ONLY if insurance ticked
 ═══════════════════════════════════════════════════════════════════ */
 document.addEventListener('DOMContentLoaded', function () {
@@ -7946,7 +8690,7 @@ document.addEventListener('DOMContentLoaded', function () {
         input: dvInput,
         errorEl,
         condition: true,
-        message: 'Shopping budget ya value likhna lazmi hai (Max Rs. 1,000).'
+        message: 'Shopping budget ya value likhna lazmi hai (Max Rs. 500).'
       });
     }
 
@@ -7987,7 +8731,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     /* Placeholder feedback */
     if (isShopping) {
-      input.placeholder = 'Enter item value (Required — max Rs. 1,000)';
+      input.placeholder = 'Enter item value (Required — max Rs. 500)';
     } else if (isInsured) {
       input.placeholder = 'Enter item value (Required for insurance)';
     } else {
