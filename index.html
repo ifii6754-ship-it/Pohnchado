@@ -68,7 +68,7 @@ button:active,.wa:active,.nav-cta:active{transform:scale(.97);box-shadow:none}
 <header>
 <div class="hero-blob"></div>
 <div class="hero-content">
-<div class="hero-badge">📍 Now Serving All Over Pakistan</div>
+<div class="hero-badge">📍 Right now available in Khairpur Tamewali · Soon all over Pakistan</div>
 <h1>Fast &amp; Reliable <span>Parcel Delivery &amp; Personal Shopping</span> Service</h1>
 <p>Parcel bhejein ya market se saman mangwayein.<br>24/7 available (rider ki availability par depend karta hai).</p>
 <div class="hero-stats">
@@ -89,7 +89,8 @@ button:active,.wa:active,.nav-cta:active{transform:scale(.97);box-shadow:none}
 <h2>Order karein</h2>
 <button type="button" class="ghost" id="again" hidden>Pichla order dobara bharein</button>
 <label for="type">Service</label>
-<select id="type"><option>Parcel bhejna</option><option>Parcel mangana</option></select>
+<select id="type"><option>Parcel bhejna</option><option>Saman mangwana (shopping)</option></select>
+<p id="typeHint" style="margin:6px 0 0;font-size:.85rem;color:#555"></p>
 <div id="sendBox" style="margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px">
 <label style="margin-top:0">Parcel ki payment</label>
 <div style="display:flex;gap:10px;margin-top:6px">
@@ -109,6 +110,13 @@ button:active,.wa:active,.nav-cta:active{transform:scale(.97);box-shadow:none}
 <label class="opt"><input type="radio" name="payment" id="payAdv" value="Pre-Payment (Advance)">Pre-Payment</label>
 </div>
 <p id="codLimitNote" hidden style="color:#e74c3c;font-weight:600;font-size:.9rem;margin:6px 0 0"></p>
+<div id="advBox" hidden style="margin-top:10px">
+<label style="margin-top:0">Pre-Payment kis ko?</label>
+<div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+<label class="opt"><input type="radio" name="advTo" value="Company ko payment karni hai" checked>💳 Company ko payment karne ke liye tayyar hun</label>
+<label class="opt"><input type="radio" name="advTo" value="Shopkeeper ko already paid">✅ Shopkeeper ko already paid kar diya hai</label>
+</div>
+</div>
 <div id="jazzcashBox" hidden style="margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px">
 <p style="margin:0 0 6px;font-weight:700">📲 JazzCash Transfer Details</p>
 <p style="margin:0">Account Name: <b>Shoaib Ahmad</b></p>
@@ -141,13 +149,14 @@ button:active,.wa:active,.nav-cta:active{transform:scale(.97);box-shadow:none}
 <p id="adv" hidden><b>Rs 5,000 se zyada par 100% advance lazmi hai.</b></p>
 <label for="name">Aap ka naam</label>
 <input id="name" required autocomplete="name">
-<label for="phone">Mobile number</label>
+<label for="phone" id="phoneLbl">Mobile number</label>
 <input id="phone" required type="tel" autocomplete="tel" pattern="(\+92|0)3[0-9]{2}[ \-]?[0-9]{7}" placeholder="03001234567">
 <label for="rphone">Wasool karne wale ka number (agar alag ho)</label>
 <input id="rphone" type="tel">
 <label for="note">Rider ke liye hidayat (zaroori nahi)</label>
 <textarea id="note" rows="2" placeholder="Misal: pohnch kar call karein. Agar aur jagah bhi jana ho to yahan likh dein."></textarea>
-<p><b>Delivery fare:</b> Khairpur Tamewali shehar ke andar delivery sirf <b>Rs 60</b> hai. Shehar se bahar ya door ki delivery ka fare hum order ke baad call ya WhatsApp par chand seconds mein bata dete hain.</p>
+<p><b>Service area:</b> Right now service sirf <b>Khairpur Tamewali</b> mein available hai. Jald Pakistan ke aur shehron mein bhi.</p>
+<p><b>Delivery fare:</b> Khairpur Tamewali shehar ke andar delivery <b>Rs 60 se shuru</b> hai. Doori ke hisaab se final fare order ke baad call ya WhatsApp par bata diya jata hai.</p>
 <div style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px;border:1.5px solid #BFD4FF;border-radius:12px;background:#fff">
 <input type="checkbox" id="agree" required style="width:22px;height:22px;flex:none;margin:1px 0 0">
 <label for="agree" style="margin:0;font-weight:600;line-height:1.5">Mujhe <a href="#terms" id="termsLink">Terms aur Cancellation Policy</a> manzoor hai, aur is order mein koi mana ya illegal saman nahi hai.</label>
@@ -171,7 +180,6 @@ button:active,.wa:active,.nav-cta:active{transform:scale(.97);box-shadow:none}
 <p>🏁 <b>Drop:</b> <span id="dTo"></span></p>
 </div>
 <p id="okNote" hidden style="margin:0 0 8px;text-align:center">Hum jald aap se rabta karenge.</p>
-<a class="wa" id="locBtn" hidden target="_blank" rel="noopener">📍 WhatsApp par location bhejein</a>
 <p id="sum" hidden style="white-space:pre-line"></p>
 <a class="wa" id="send" hidden target="_blank" rel="noopener">WhatsApp par order bhej dein</a>
 <button type="button" class="ghost" id="edit">Badlein</button>
@@ -203,15 +211,27 @@ button:active,.wa:active,.nav-cta:active{transform:scale(.97);box-shadow:none}
 <details><summary>⚖️ Wazan aur size ki hadd</summary><ul><li>Wazan zyada se zyada 10 kg aur size 1.5 x 1.5 x 1.5 feet tak.</li><li>Rider parcel check kar sakta hai, aur is hadd se bara saman rider mana kar sakta hai.</li></ul></details>
 <details><summary>⛔ Mana aur illegal saman</summary><ul><li>Nasha, hathiyar wagaira jaisa mana saman nahi bheja ja sakta.</li><li>Parcel mein kya hai, iski zimmedari sender ki hai.</li><li>Galat istemal par company police se tawun kar sakti hai.</li></ul></details>
 <details><summary>🎁 Packing (nazuk aur liquid saman)</summary><ul><li>Nazuk ya liquid saman ki theek packing sender ki zimmedari hai.</li><li>Packing kamzor ho aur raste mein nuqsan ho jaye to company zimmedar nahi.</li></ul></details>
-<details><summary>🛒 Shopping aur payment</summary><ul><li>Shopping mein rider ko di gayi raqam customer aur rider ka apna mamla hai.</li><li>Bill dukaan ki asal parchi ke mutabiq hota hai.</li><li>Saman ki quality ya qeemat par jhagra dukaandar se hoga.</li></ul></details>
-<details><summary>🏍️ Company aur riders ki zimmedari</summary><ul><li>PohnchaDo sirf darmiyani platform hai, riders independent hain.</li><li>Rider ki chori ya dhoke ki zimmedari company ki nahi.</li></ul></details>
+<details><summary>🛒 Shopping aur payment</summary><ul>
+<li>Shopping mein rider aap ki taraf se dukaan par payment karta hai. Hum is poore order mein shamil hote hain, aur khareedari ka record hamare paas hota hai.</li>
+<li>Jahan dukaan ka bill ho, wahan raqam bill ke mutabiq hoti hai.</li>
+<li>Jahan bill na ho (jaise sabzi wala), wahan rider mauqe par aap ko call kar ke qeemat confirm karta hai. Aap ki manzoori ke baad hi khareedta hai.</li>
+<li>Saman ki quality ya qeemat ke baare mein rider pehle aap se detail mein baat karta hai. Jo bhi baat tay ho jaye, us ke baad hi khareedari hoti hai.</li>
+</ul></details>
+<details><summary>🏍️ Rider ke saath masla ho to hum kya karte hain</summary><ul>
+<li>Hamare riders registered hote hain, yani un ke documents hamare paas clear aur verified hote hain.</li>
+<li>Har order ka record (order number, rider, customer, address) hamare paas mehfooz rehta hai.</li>
+<li>Agar kisi rider ki taraf se chori ya dhoka ho, to hum fauran action lete hain, rider ko hata dete hain aur recovery mein aap ka poora saath dete hain.</li>
+<li>Zaroorat par police karwai mein hum poora tawun karte hain aur rider ki details aur order ka record police ko dete hain.</li>
+<li>Qeemti saman ki declared value zaroor likhein, taake record saaf rahe.</li>
+</ul></details>
 <details><summary>⏰ Delivery ka waqt</summary><ul><li>Delivery ka waqt wada nahi, sirf andaza hai.</li><li>Dawai ya emergency saman ke liye pehle se order karein.</li></ul></details>
 <details><summary>🔒 Privacy Policy</summary><ul><li>Aap ka number aur address sirf delivery ke liye istemal hota hai.</li><li>Live tracking sirf sender, receiver aur rider ke darmiyan share hoti hai.</li><li>Aap ka data kisi ashtihar wali company ko nahi becha jata.</li><li>Qanooni zaroorat par police ko maloomat di ja sakti hai.</li></ul></details>
 <details><summary>🏛️ Qanooni shartein</summary><ul><li>Order place karna hi in sharton ki manzoori hai, dastkhat zaroori nahi.</li><li>Pakistan ka qanoon lagu hoga.</li><li>Kisi jhagre ka faisla sirf Khairpur Tamewali / Bahawalpur ki adalat mein hoga.</li></ul></details>
 </div>
 <div class="card fq" id="faq">
 <h2 style="margin-top:0">Aam sawalat (FAQ)</h2>
-<details><summary>Kya koi cheez kisi ko bhej sakte hain?</summary><p>Ji haan. Service mein "Parcel bhejna" chunein, Pickup mein apni jagah aur Drop mein jis ko bhejna hai uski jagah likhein, aur "Wasool karne wale ka number" mein us ka number daal dein. Rider aap se saman le kar seedha us tak pohncha dega. Khairpur Tamewali shehar ke andar fare Rs 60 hai.</p></details>
+<details><summary>Registered rider kya hota hai?</summary><p>Registered rider wo hota hai jis ke documents hamare paas clear aur verified hon, aur jis ka poora record hamare paas mehfooz ho. Hamare tamam riders registered hote hain.</p></details>
+<details><summary>Kya koi cheez kisi ko bhej sakte hain?</summary><p>Ji haan. Service mein "Parcel bhejna" chunein, Pickup mein apni jagah aur Drop mein jis ko bhejna hai uski jagah likhein, aur "Wasool karne wale ka number" mein us ka number daal dein. Rider aap se saman le kar seedha us tak pohncha dega. Right now service sirf Khairpur Tamewali mein hai, aur shehar ke andar fare Rs 60 se shuru hota hai.</p></details>
 <details><summary>Returnable aur non-returnable saman kya hota hai?</summary><p><b>Returnable</b> wo saman hai jo dukaan wapas ya badal leti hai, jaise packed kapray (tag ya packing ke saath), bartan, mobile accessories aur sealed saman. <b>Non-returnable</b> wo hai jo wapas nahi hota ya kharab ho jata hai, jaise sabzi, phal, doodh, khana, dawai, silai ya kata hua kapra, aur khula ya tola hua saman. Dukaan ki apni wapsi ki policy bhi lagti hai. Agar ek order mein dono hon, to poora order non-returnable maana jata hai.</p></details>
 <details><summary>Mera order number kahan milega?</summary><p>Order place karte hi screen par PD1234 jaisa order number dikhta hai. Usay sambhal kar rakhein. Isi phone se dobara aayen to status wale box mein pichla number khud aa jata hai.</p></details>
 <details><summary>Order ka status kaise check karein?</summary><p>Upar "Order ka status check karein" mein apna order number likhein aur "Status poochein" dabayein. Hum aap ko call, SMS ya WhatsApp par bata denge.</p></details>
@@ -248,10 +268,13 @@ const updatePaymentUI=()=>{
   const n=$('codLimitNote');
   n.textContent='⚠️ Is saman par Rs '+lim+' se zyada hone par saman ki aadhi raqam pehle deni hogi, baqi Cash on Delivery.';
   n.hidden=!($('payCod').checked && val>lim);
-  $('jazzcashBox').hidden=!$('payAdv').checked;
+  const adv=$('payAdv').checked;
+  $('advBox').hidden=!adv;
+  $('jazzcashBox').hidden=!(adv&&document.querySelector('input[name="advTo"]:checked').value.startsWith('Company'));
 };
 $('payCod').onchange=updatePaymentUI;
 $('payAdv').onchange=updatePaymentUI;
+document.querySelectorAll('input[name="advTo"]').forEach(r=>r.onchange=updatePaymentUI);
 
 $('copyJcNumber').onclick=async()=>{
   const num='03290576563';
@@ -267,12 +290,14 @@ $('copyJcNumber').onclick=async()=>{
   setTimeout(()=>btn.textContent=orig,1800);
 };
 
-const updateType=()=>{const snd=$('type').value==='Parcel bhejna';$('sendBox').hidden=!snd;$('valueLbl').textContent=snd?'Saman ki declared value (Rs)':'Saman ki qeemat (Rs)';$('payBox').hidden=snd};
+const updateType=()=>{if($('type').selectedIndex<0)$('type').selectedIndex=1;const snd=$('type').value==='Parcel bhejna';
+  $('typeHint').innerHTML=snd?'Dahi, sabzi, dawai ya koi bhi saman dukaan se mangwana ho to <b>"Saman mangwana (shopping)"</b> chunein.':'Agar aap ne apni taraf se koi parcel kisi doosre ko bhejna hai, to <b>"Parcel bhejna"</b> chunein.';$('sendBox').hidden=!snd;$('valueLbl').textContent=snd?'Saman ki declared value (Rs)':'Saman ki qeemat (Rs)';$('payBox').hidden=snd};
 $('type').onchange=()=>{updateType();check()};updateType();
 const updateAddr=()=>{const m=document.querySelector('input[name="addrMode"]:checked').value;
   $('addrBox').hidden=m!=='write';$('from').required=$('to').required=m==='write';
   const h=$('addrHint');h.hidden=m==='write';
-  h.textContent=m==='wa'?'Order place hone ke baad WhatsApp par apni location bhejne ka button aayega.':'Order place hone ke baad hum aap ko call kar ke address poochenge.'};
+  h.textContent=m==='wa'?'Apna WhatsApp wala number zaroor likhein. Hum WhatsApp par aap se location pin karwa lenge.':'Order place hone ke baad hum aap ko call kar ke address poochenge.';
+  $('phoneLbl').textContent=m==='wa'?'WhatsApp number (zaroori)':'Mobile number'};
 document.querySelectorAll('input[name="addrMode"]').forEach(r=>r.onchange=updateAddr);updateAddr();
 $('agree').oninvalid=e=>e.target.setCustomValidity('Order place karne se pehle Terms aur Policy par tick lagayein');
 $('agree').onchange=e=>e.target.setCustomValidity('');
@@ -284,6 +309,7 @@ if(last){$('name').value=last.name||'';$('phone').value=last.phone||'';$('again'
 $('again').onclick=()=>{
   F.forEach(k=>$(k).value=last[k]||'');
   $('payAdv').disabled=false;$('payCod').disabled=false;
+  document.querySelectorAll('input[name="advTo"]').forEach(r=>r.checked=r.value===(last.advTo||'Company ko payment karni hai'));
   if(last.payment==='Pre-Payment (Advance)'){$('payAdv').checked=true}
   else{$('payCod').checked=true}
   document.querySelectorAll('input[name="pcPay"]').forEach(r=>r.checked=r.value===last.pcPay||(!last.pcPay&&r.defaultChecked));
@@ -311,6 +337,7 @@ $('f').onsubmit=async e=>{
   e.preventDefault();
   const o={};F.forEach(k=>o[k]=$(k).value.trim());
   o.payment=document.querySelector('input[name="payment"]:checked').value;
+  o.advTo=document.querySelector('input[name="advTo"]:checked').value;
   o.pcPay=document.querySelector('input[name="pcPay"]:checked').value;
   o.pcFee=document.querySelector('input[name="pcFee"]:checked').value;
   o.addrMode=document.querySelector('input[name="addrMode"]:checked').value;
@@ -336,12 +363,9 @@ $('f').onsubmit=async e=>{
   $('edit').textContent=saved?'Naya order karein':'Badlein';
   if(saved){
     $('dName').textContent=o.name;$('dFrom').textContent=o.from;$('dItem').textContent=o.item;$('dTo').textContent=o.to;
-    $('locBtn').hidden=o.addrMode!=='wa';
-    if(o.addrMode==='wa')$('locBtn').href='https://wa.me/923266959295?text='+encodeURIComponent('Order '+id+': meri location yeh hai (Pickup/Drop)');
-    $('okNote').textContent=o.addrMode==='wa'?'Neeche ke button se WhatsApp par apni location bhej dein.':o.addrMode==='call'?'Hum jald aap ko call kar ke address poochenge.':'Hum jald aap se rabta karenge.';
+    $('okNote').textContent=o.addrMode==='wa'?'Hum jald aap ko WhatsApp par message karenge, wahan apni location pin kar dein.':o.addrMode==='call'?'Hum jald aap ko call kar ke address poochenge.':'Hum jald aap se rabta karenge.';
   }else{
-    $('locBtn').hidden=true;
-    const t=`Order: ${id}\nService: ${o.type}\nSaman ki qism: ${o.kind==='perish'?'Non-returnable (limit Rs 500)':'Returnable'}${sending?'':`\nPayment: ${o.payment}`}${sending?`\nParcel: ${o.pcPay}\nDelivery fee: ${o.pcFee} dega`:''}\nPickup: ${o.from}\nDrop: ${o.to}\nSaman: ${o.item}\n${sending?'Declared value':'Qeemat'}: Rs ${o.value}\nNaam: ${o.name}\nNumber: ${o.phone}`+(o.rphone?`\nWasool karne wala: ${o.rphone}`:'')+(o.note?`\nHidayat: ${o.note}`:'');
+    const t=`Order: ${id}\nService: ${o.type}\nSaman ki qism: ${o.kind==='perish'?'Non-returnable (limit Rs 500)':'Returnable'}${sending?'':`\nPayment: ${o.payment}${o.payment.startsWith('Pre')?' ('+o.advTo+')':''}`}${sending?`\nParcel: ${o.pcPay}\nDelivery fee: ${o.pcFee} dega`:''}\nPickup: ${o.from}\nDrop: ${o.to}\nSaman: ${o.item}\n${sending?'Declared value':'Qeemat'}: Rs ${o.value}\nNaam: ${o.name}\nNumber: ${o.phone}`+(o.rphone?`\nWasool karne wala: ${o.rphone}`:'')+(o.note?`\nHidayat: ${o.note}`:'');
     $('sum').textContent=t;
     $('send').href='https://wa.me/923266959295?text='+encodeURIComponent(t);
   }
